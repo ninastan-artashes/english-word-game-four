@@ -1284,7 +1284,10 @@ function measureAndApplyTile(){
      four-row keyboard, so the floor drops for very small viewports —
      an overflowed board is worse than small squares. */
   const floor = window.innerHeight < 620 ? 11 : 14;
-  const size = Math.max(floor, Math.min(64, Math.floor(Math.min(byW, byH))));
+  /* Let tablets use their full available board area; the previous 64px
+     ceiling kept iPad tiles unnecessarily small even when the layout had room.
+     The measured width/height budgets above remain the real fit constraints. */
+  const size = Math.max(floor, Math.min(120, Math.floor(Math.min(byW, byH))));
   document.documentElement.style.setProperty("--tile", size + "px");
   document.documentElement.style.setProperty("--gap", gapPx + "px");
 
