@@ -1,0 +1,1830 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Four words, one keyboard, nine guesses. An English word guessing game.">
+<meta name="color-scheme" content="dark light">
+<title>Four Words · Wordplay</title>
+<!-- no favicon in this build -->
+<link rel="icon" href="data:,">
+<!-- ── styles ──────────────────────────────────────────────────── -->
+<style>
+/* ════════════════════════════════════════════════════════════════════
+   Wordplay — styles
+   A restrained, editorial look: warm paper ground, ink type, a single
+   deep accent. Panels are flat and outlined rather than shadowed, so
+   the few colours that carry meaning (the tile states) stand alone.
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ── design tokens ────────────────────────────────────────────────── */
+:root{
+  /* light (default) — warm ivory paper, ink type, claret accent */
+  --bg:#f4f1ea;                 /* page */
+  --surface:#fffefb;            /* panels */
+  --surface-2:#ede9e0;          /* pressed / inactive controls */
+  --text:#191714;               /* ink */
+  --muted:#6f6a61;
+  --line:#e2dcd0;               /* hairlines */
+  --line-strong:#cfc8b9;        /* tile outlines */
+  --accent:#8c2f39;             /* one accent, used sparingly */
+  --accent-ink:#ffffff;
+
+  --correct:#8e293b;            /* feedback is the only other colour */
+  --present:#c58a83;
+  --present-ink:#191714;        /* ink that sits on the present tile */
+  --absent:#ddd8ce;
+
+  --tile:clamp(48px, 6vw, 88px);
+  --gap:4px;                    /* tight gutters — the tiles should read big */
+  /* Letter keys use equal cells. The backspace and ENTER keys are wider. */
+  --kw:46px;
+  --kh:40px;
+  --radius:7px;
+  --card:12px;
+  --rail:270px;
+  --kb-width:min(100%, 760px);
+}
+
+html[data-theme="dark"]{
+  /* ink ground, paper type — same restraint, inverted */
+  --bg:#161514;
+  --surface:#1e1d1b;
+  --surface-2:#262421;
+  --text:#f2efe8;
+  --muted:#9b958b;
+  --line:#302d29;
+  --line-strong:#43403a;
+  --accent:#c4676d;
+  --accent-ink:#161514;
+
+  --correct:#8e293b;
+  --present:#c58a83;
+  --present-ink:#161514;
+  --absent:#393632;
+}
+
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+html,body{margin:0; height:100%}
+
+/* The fixed-height shell below collapses if the body keeps min-height:100dvh
+   *and* its own padding — so padding moves onto .game-layout and the body
+   stays exactly viewport-height. */
+html, body{ height:100%; }
+body{
+  height:100dvh;
+  min-height:0;
+  overflow:hidden;
+  background:var(--bg);
+  color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  display:flex;
+  flex-direction:column;
+  overscroll-behavior:none;
+  -webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit; color:inherit; cursor:pointer}
+
+/* ── header ───────────────────────────────────────────────────────── */
+header{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:8px; padding:14px 18px;
+  position:sticky; top:0; z-index:20;
+  background:var(--bg);
+  border-bottom:1px solid var(--line);
+  flex:0 0 auto;
+}
+.header-tools{display:flex; gap:4px}
+
+/* wordmark: wide, light, all-caps — the one flourish on the page */
+.brand{display:flex; flex-direction:column; align-items:center; line-height:1.15}
+.brand b{
+  font-size:clamp(15px,3.6vw,19px);
+  font-weight:600;
+  letter-spacing:.34em;
+  text-indent:.34em;            /* compensate trailing letter-spacing */
+  color:var(--text);
+}
+.brand small{
+  font-size:9px; font-weight:500;
+  letter-spacing:.18em; text-indent:.18em;
+  color:var(--muted);
+  margin-top:5px;
+}
+
+.iconbtn{
+  width:34px; height:34px; border-radius:var(--radius);
+  border:1px solid transparent;
+  background:transparent;
+  color:var(--muted);
+  font-size:14px;
+  display:grid; place-items:center;
+  transition:color .15s, background .15s, border-color .15s;
+}
+.iconbtn:hover{color:var(--text); background:var(--surface-2); border-color:var(--line)}
+
+/* ── panels: flat, outlined, no shadow ────────────────────────────── */
+.controls, .board, .keyboard{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--card);
+}
+
+/* ── controls ─────────────────────────────────────────────────────── */
+.controls{
+  grid-area:controls;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  padding:16px 14px;
+  align-items:center;
+  justify-content:center;
+  width:var(--rail);
+  max-width:var(--rail);
+}
+
+/* the markup wraps <main> + keyboard in .game-center; let them be
+   direct grid items of .game-layout instead of an unstyled box */
+.game-center{display:contents}
+
+/* segmented controls are plain text links, not buttons */
+.seg{
+  display:flex; flex-wrap:wrap;
+  gap:2px; width:100%;
+  border-bottom:1px solid var(--line);
+  padding-bottom:2px;
+}
+.seg button{
+  flex:1 1 auto; min-width:0;
+  border:0; background:transparent;
+  color:var(--muted);
+  font-size:11px; font-weight:600;
+  letter-spacing:.06em;
+  padding:6px 6px;
+  border-radius:4px;
+  white-space:nowrap;
+  transition:color .15s, background .15s;
+}
+.seg button:hover{color:var(--text)}
+.seg.tiers button{font-size:10.5px; letter-spacing:.02em}
+
+/* the only filled control on the page */
+.seg button[aria-pressed="true"],
+.seg.tiers button[aria-pressed="true"],
+.seg.modes button[aria-pressed="true"]{
+  background:var(--accent);
+  color:var(--accent-ink);
+  font-weight:600;
+}
+
+.hintline{
+  font-size:10px; color:var(--muted);
+  text-align:center; min-height:13px;
+  line-height:1.5; letter-spacing:.02em;
+}
+
+/* ── board ────────────────────────────────────────────────────────── */
+main{
+  grid-area:board;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:6px 4px 2px;
+  min-width:0; min-height:0;
+  width:100%; height:100%;
+  overflow:hidden;
+}
+
+.board{
+  display:grid;
+  gap:var(--gap);
+  grid-auto-rows:var(--tile);
+  justify-content:center;
+  justify-items:center;
+  padding:8px;
+}
+
+.row{
+  display:grid;
+  gap:var(--gap);
+  grid-auto-flow:column;
+  grid-auto-columns:var(--tile);
+  grid-auto-rows:var(--tile);
+}
+
+/* tiles: outlined on paper, thin rule rather than a heavy border */
+.tile{
+  width:var(--tile);
+  height:var(--tile);
+  display:grid;
+  place-items:center;
+  border:1.5px solid var(--line-strong);
+  border-radius:var(--radius);
+  background:var(--surface);
+  color:var(--text);
+  font-size:calc(var(--tile) * .48);
+  font-weight:600;
+  line-height:1;
+  text-transform:lowercase;
+  -webkit-user-select:none; user-select:none;
+  transition:background .15s, border-color .15s, color .15s;
+  transform-origin:center;
+  will-change:transform;
+}
+.tile.filled{border-color:var(--muted); animation:pop .1s ease}
+.tile.active{border-color:var(--text)}
+
+.tile.correct{background:var(--correct); border-color:var(--correct); color:#fff}
+.tile.present{background:var(--present); border-color:var(--present); color:var(--present-ink)}
+.tile.absent{background:var(--absent); border-color:var(--absent); color:var(--text)}
+
+.tile.flip{animation:flip .45s ease forwards}
+
+@keyframes pop{0%{transform:scale(.94)}100%{transform:scale(1)}}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+.row.shake{animation:shake .4s}
+@keyframes shake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(3px)}30%,50%,70%{transform:translateX(-4px)}40%,60%{transform:translateX(4px)}}
+.row.bounce .tile{animation:bounce .55s ease}
+@keyframes bounce{0%,20%{transform:translateY(0)}40%{transform:translateY(-18px)}55%{transform:translateY(3px)}70%{transform:translateY(-5px)}100%{transform:translateY(0)}}
+
+/* ── keyboard ─────────────────────────────────────────────────────── */
+.keyboard{
+  grid-area:keyboard;
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+  padding:10px;
+  width:var(--kb-width);
+  max-width:760px;
+  margin:0 auto;
+  justify-self:center;
+}
+
+.krow{
+  display:flex;
+  gap:5px;
+  justify-content:center;
+  align-items:center;
+  width:100%;
+}
+
+/* Every letter key is one fixed-size cell; shorter rows remain centered. */
+/* the game is tappable — kill the double-tap zoom that mobile browsers
+   trigger on rapid taps (single tap still works everywhere) */
+button{touch-action:manipulation}
+
+.key{
+  flex:0 0 auto;
+  width:var(--kw);
+  height:var(--kh);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  background:transparent;
+  color:var(--text);
+  font-size:clamp(15px,1.7vw,18px);
+  font-weight:600;
+  display:grid;
+  place-items:center;
+  padding:0;
+  transition:background .15s, border-color .15s, color .15s, transform .08s;
+}
+.key:hover{background:var(--surface-2); border-color:var(--line-strong)}
+.key:active{transform:translateY(1px)}
+
+.key.correct{background:var(--correct); border-color:var(--correct); color:#fff}
+.key.present{background:var(--present); border-color:var(--present); color:var(--present-ink)}
+.key.absent{background:transparent; border-color:var(--line); color:var(--muted); opacity:.5}
+
+.key:not(.wide){text-transform:uppercase}
+
+.key.wide{
+  flex:0 0 auto;
+  width:calc(var(--kw) * 1.32);
+  height:calc(var(--kh) * 1.15);
+  font-size:10px;                   /* auto-fitted by sizeKeys() when needed */
+  font-weight:600;
+  letter-spacing:.05em;
+  white-space:nowrap;
+  overflow:hidden;
+}
+
+/* ── game layout ──────────────────────────────────────────────────── */
+.game-layout{
+  /* flex-basis must be 0 here: with `auto` the basis resolves to the
+     content height, which beats flex-grow and pushes the page taller
+     than the window (the board then oversizes and the page scrolls). */
+  flex:1 1 0;
+  min-height:0;
+  overflow:hidden;          /* a mis-sized board clips inside, never pushes the footer */
+  display:grid;
+  /* controls rail on the left; board + keyboard share the middle column.
+     padding-right mirrors the rail so the play area is optically centred. */
+  grid-template-columns:var(--rail) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto;
+  grid-template-areas:
+    "controls board"
+    "controls keyboard";
+  align-items:center;
+  justify-items:center;
+  width:100%;
+  column-gap:16px;
+  /* right padding must mirror left padding + rail + the column gap,
+     otherwise the centred play column drifts off-centre */
+  padding:0 calc(var(--rail) + 34px) 12px 18px;
+}
+
+/* small screens: single centred column (controls on top) */
+@media (max-width:860px){
+  :root{--gap:3px}
+  .game-layout{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:9px;
+    padding:9px 12px max(9px,env(safe-area-inset-bottom));
+  }
+
+  .controls{
+    flex:0 0 auto;
+    width:auto;
+    max-width:min(100%, 340px);
+    padding:10px 12px;
+    gap:8px;
+    border-radius:10px;
+    display:grid;
+    grid-template-columns:auto auto;
+    justify-content:center;
+    justify-items:center;
+  }
+  #segTier{grid-column:1 / -1; grid-row:1}
+  #segMode{grid-column:1 / -1; grid-row:2}
+  .hintline{grid-column:1 / -1; grid-row:3}
+
+  .seg{width:auto; max-width:100%; border-bottom:0; padding-bottom:0}
+  .seg button{font-size:11px; padding:5px 7px; flex:0 1 auto}
+
+  .hintline{min-height:12px; font-size:9.5px; max-width:320px}
+
+  main{flex:1 1 auto; width:100%; padding:2px}
+
+  .board{padding:6px}
+
+  .keyboard{
+    flex:0 0 auto;
+    width:min(100%, 600px);
+    padding:8px;
+    gap:4px;
+  }
+
+  .krow{gap:4px}
+
+  :root{ --kh: clamp(28px, 4.6vw, 40px); }
+  .key{ font-size:clamp(13px,3vw,16px); border-radius:6px; }
+  .key.wide{ font-size:9px; letter-spacing:.1em; }
+}
+
+/* ── toast ────────────────────────────────────────────────────────── */
+.toast{
+  position:fixed; left:50%; top:76px; transform:translate(-50%,-12px);
+  background:var(--text); color:var(--surface);
+  padding:10px 16px; border-radius:var(--radius);
+  font-size:12px; font-weight:600; letter-spacing:.02em;
+  opacity:0; pointer-events:none; transition:.2s; z-index:60;
+  max-width:88vw; text-align:center;
+}
+.toast.show{opacity:1; transform:translate(-50%,0)}
+
+/* ── modals ───────────────────────────────────────────────────────── */
+.scrim{
+  position:fixed; inset:0; background:rgba(25,23,20,.35);
+  display:none; align-items:center; justify-content:center;
+  padding:16px; z-index:50;
+}
+.scrim.open{display:flex}
+
+.modal{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--card);
+  box-shadow:0 20px 50px rgba(25,23,20,.14);
+  padding:22px; width:100%; max-width:430px; max-height:88dvh; overflow:auto;
+}
+.modal h2{
+  margin:0 0 14px; font-size:15px; font-weight:600;
+  letter-spacing:.08em;
+  display:flex; justify-content:space-between; align-items:center;
+  padding-bottom:12px; border-bottom:1px solid var(--line);
+}
+.modal h2 button{
+  border:0; background:transparent; font-size:17px;
+  color:var(--muted); padding:0 2px; line-height:1;
+  letter-spacing:0;
+}
+.modal p, .modal li{font-size:13px; line-height:1.7; color:var(--text)}
+.modal .muted{color:var(--muted); font-size:11.5px}
+
+.rules .ex{display:flex; gap:5px; margin:10px 0 14px}
+.rules .ex i{
+  width:32px; height:32px; border-radius:var(--radius);
+  display:grid; place-items:center;
+  font-style:normal; font-weight:600; font-size:13px;
+  color:#fff; border:1.5px solid var(--line-strong);
+}
+.rules .ex i.c{background:var(--correct); border-color:var(--correct)}
+.rules .ex i.p{background:var(--present); border-color:var(--present)}
+.rules .ex i.a{background:var(--absent); border-color:var(--absent); color:var(--text)}
+
+.gridstats{
+  display:grid; grid-template-columns:repeat(4,1fr);
+  gap:8px; margin:16px 0 18px; text-align:center;
+}
+.gridstats div span{display:block; font-size:21px; font-weight:600; letter-spacing:-.01em}
+.gridstats div small{
+  font-size:9.5px; color:var(--muted);
+  letter-spacing:.08em;
+}
+
+.dist{display:flex; flex-direction:column; gap:5px; margin-top:8px}
+.dist .bar{display:flex; align-items:center; gap:8px; font-size:11px; color:var(--muted)}
+.dist .bar u{flex:1; text-decoration:none}
+.dist .bar b{
+  display:block; background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:3px; padding:2px 6px;
+  font-weight:600; font-size:11px; color:var(--text);
+  text-align:right; min-width:22px;
+}
+.dist .bar b.hi{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+
+.btnrow{display:flex; gap:8px; margin-top:16px; flex-wrap:wrap}
+.btn{
+  flex:1; min-width:120px;
+  border:1px solid var(--accent);
+  border-radius:var(--radius); padding:12px;
+  background:var(--accent); color:var(--accent-ink);
+  font-weight:600; font-size:12.5px;
+  letter-spacing:.06em;
+  transition:opacity .15s;
+}
+.btn:hover{opacity:.88}
+.btn.alt{background:transparent; border-color:var(--line-strong); color:var(--text)}
+.btn.alt:hover{background:var(--surface-2); opacity:1}
+.btn.ghost{background:transparent; border-color:var(--line); color:var(--text)}
+.btn.ghost:hover{background:var(--surface-2); opacity:1}
+
+.field{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:13px 0; border-bottom:1px solid var(--line); font-size:13px;
+}
+.field:last-of-type{border-bottom:0}
+.field select, .field input[type=checkbox]{font-family:inherit; font-size:12.5px}
+.field select{
+  background:var(--surface); color:var(--text);
+  border:1px solid var(--line-strong); border-radius:var(--radius);
+  padding:6px 9px;
+}
+
+.switch{position:relative; width:42px; height:23px; flex:0 0 auto}
+.switch input{opacity:0; width:100%; height:100%; margin:0; position:absolute; cursor:pointer}
+.switch span{position:absolute; inset:0; background:var(--line-strong); border-radius:999px; transition:.2s; pointer-events:none}
+.switch span::after{content:""; position:absolute; width:17px; height:17px; border-radius:50%; background:#fff; top:3px; left:3px; transition:.2s}
+.switch input:checked + span{background:var(--accent)}
+.switch input:checked + span::after{transform:translateX(19px)}
+
+/* ── notes / story editor ─────────────────────────────────────────── */
+/* A blank sheet: no labels inside, ruled lines, the wordmark's own type. */
+#storyHeading{
+  width:100%; margin-top:2px;
+  border:0; border-bottom:1px solid var(--line);
+  background:transparent; color:var(--text);
+  font-family:inherit; font-size:16px; font-weight:600;
+  letter-spacing:.01em;
+  padding:2px 2px 10px; outline:none;
+  transition:border-color .15s;
+}
+#storyHeading::placeholder{color:var(--muted); font-weight:500; opacity:.75}
+#storyHeading:focus{border-bottom-color:var(--accent)}
+
+#storyBody{
+  display:block; width:100%;
+  min-height:220px; max-height:46dvh; resize:vertical;
+  margin-top:12px; padding:10px 12px;
+  font-family:inherit; font-size:13.5px; line-height:26px;
+  color:var(--text);
+  background-color:var(--bg);
+  background-image:repeating-linear-gradient(to bottom,
+    transparent 0 25px, var(--line) 25px 26px);
+  background-position:0 3px;
+  background-attachment:local;
+  border:1px solid var(--line); border-radius:var(--radius);
+  outline:none; overflow:auto;
+  transition:border-color .15s;
+  -webkit-user-select:text; user-select:text;
+}
+#storyBody::placeholder{color:var(--muted); opacity:.75}
+#storyBody:focus{border-color:var(--accent)}
+
+.storyfoot{
+  display:flex; justify-content:space-between; align-items:center;
+  gap:10px; margin-top:8px;
+  font-size:10.5px; color:var(--muted); letter-spacing:.02em;
+  min-height:14px;
+}
+#storySaved{color:var(--accent); opacity:0; transition:opacity .25s}
+#storySaved.on{opacity:1}
+
+/* the same text, read-only, inside the help panel */
+.storyshow{margin-top:16px; padding-top:14px; border-top:1px solid var(--line)}
+.storyshow h3{
+  margin:0 0 6px; font-size:12px; font-weight:600;
+  letter-spacing:.08em; color:var(--text);
+}
+.storyshow p{
+  margin:0; font-size:12.5px; line-height:1.75;
+  color:var(--muted); white-space:pre-wrap;
+}
+
+/* ── help panel: links + about me ───────────────────────────────── */
+.helplinks{
+  margin-top:14px; padding-top:12px;
+  border-top:1px solid var(--line);
+  display:flex; flex-wrap:wrap; gap:6px 20px;
+}
+.helplinks h3, .aboutme h3{
+  width:100%; margin:0 0 2px;
+  font-size:10.5px; font-weight:600; letter-spacing:.08em;
+  color:var(--muted); text-transform:uppercase;
+}
+.helplinks a{
+  color:var(--text); font-size:12px;
+  text-decoration:underline; text-underline-offset:2px;
+  transition:color .15s;
+}
+.helplinks a:hover{color:var(--accent)}
+
+.aboutme{
+  margin-top:14px; padding-top:12px;
+  border-top:1px solid var(--line);
+}
+.aboutme h3{width:100%}
+.abouttext{
+  font-size:12.5px; line-height:1.75; color:var(--muted);
+  white-space:pre-wrap;
+}
+.aboutme[hidden]{display:none}
+.license-credits{
+  margin-top:14px; padding-top:12px; border-top:1px solid var(--line);
+  color:var(--muted); font-size:11px; line-height:1.6;
+}
+.license-credits summary{cursor:pointer; color:var(--text); font-weight:600; text-underline-offset:2px}
+.license-credits p{font-size:10.5px; line-height:1.6}
+.license-credits pre{
+  max-height:240px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere;
+  margin:10px 0; padding:10px; border:1px solid var(--line); border-radius:8px;
+  background:var(--surface-2); color:var(--muted); font:10px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+
+
+/* ── corpus credits + links + about me (inside the help panel) ──── */
+.corpus{
+  margin-top:14px; padding-top:14px;
+  border-top:1px solid var(--line);
+  font-size:10.5px; color:var(--muted); line-height:1.7;
+}
+
+/* ── short viewports: trim chrome instead of shrinking the board ──── */
+@media (max-height:700px){
+  header{padding:9px 16px}
+  .keyboard{gap:4px; padding:8px}
+  :root{ --kh: clamp(28px, 3.2vw, 36px); }
+  main{padding:2px 4px 2px}
+  .board{padding:6px}
+  .controls{gap:10px; padding:12px}
+  .brand small{font-size:8.5px}
+}
+
+/* ── phones held sideways: board and keyboard side by side ────────── */
+@media (max-height:560px) and (orientation:landscape){
+  header{padding:6px 12px}
+  .brand b{font-size:13px; letter-spacing:.26em; text-indent:.26em}
+  .brand small{display:none}
+  .iconbtn{width:28px; height:28px; font-size:12px}
+
+  .game-layout{
+    display:grid;
+    /* Board column must be DEFINITE (not `auto`): an auto column is sized by
+       the board, which is sized by the column — circular, and it pins the
+       tiles to the minimum floor. Both columns are equal and the grid is
+       centred, so the board+keyboard pair lands dead centre. */
+    /* Board column = max-content (the tiles have explicit widths, so this is
+       definite and NOT circular — unlike `auto`, which stretched main and fed
+       the board's size back into its own column). Keyboard column is a fixed
+       share so the keys never get starved. Centring the grid then centres the
+       board+keyboard PAIR exactly. */
+    grid-template-columns:max-content min(44vw, 520px);
+    justify-content:center;
+    grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:
+      "controls controls"
+      "board    keyboard";
+    align-items:center;
+    justify-items:center;
+    column-gap:12px;
+    row-gap:5px;
+    padding:4px 10px 8px;
+  }
+
+  .controls{
+    grid-area:controls;
+    display:flex;
+    flex-direction:row;
+    flex-wrap:wrap;
+    justify-content:center;
+    width:auto;
+    max-width:100%;
+    padding:5px 9px;
+    gap:10px;
+    border-radius:9px;
+  }
+  #segTier, #segMode{grid-column:auto; grid-row:auto}
+  .seg{width:auto; border-bottom:0; padding-bottom:0}
+  .seg button{font-size:10px; padding:4px 7px}
+  .hintline{grid-column:auto; grid-row:auto; display:none}
+
+  /* width:100% is load-bearing. justify-items:center makes grid children
+     shrink-to-fit, so `main` would inherit its width FROM the board and the
+     board could never grow. Centring happens inside main instead. */
+  main{
+    padding:0;
+    width:auto;
+    height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .board{padding:6px; border-radius:10px}
+
+  /* uniform cells again (not the grid fill): rows stay centred and every
+     key is the same size — that is what the JS --kw/--kh tokens produce */
+  .keyboard{
+    width:100%;
+    flex:0 0 auto;
+    padding:6px;
+    gap:3px;
+    border-radius:10px;
+    justify-content:center;
+  }
+  :root{ --kh: clamp(26px, 5vh, 34px); }
+  .krow{gap:4px}
+  .key{border-radius:5px; font-size:clamp(13px,2.4vh,16px)}
+  .key.wide{font-size:8px; letter-spacing:.08em}
+}
+
+/* ── phones: keep the strapline on ONE line ────────────────────────
+   The notes button adds a second header tool, which squeezes the brand
+   column until the subtitle wraps — and a wrapped subtitle makes the header
+   ~10px taller, stealing exactly the row of height the board was given. */
+@media (max-width:470px){
+  header{padding:11px 12px; gap:4px}
+  .iconbtn{width:31px; height:31px; font-size:13px}
+  .brand small{font-size:8px; letter-spacing:.1em; text-indent:.1em; white-space:nowrap}
+}
+
+@media (max-width:350px){
+  .brand small{display:none}
+}
+
+@media (max-width:360px){
+  .brand b{font-size:13.5px; letter-spacing:.22em; text-indent:.22em}
+  .seg button{padding:5px 6px; font-size:10.5px}
+}
+
+/* Very short screens (e.g. 320×568) — kept LAST on purpose: it must win
+   over the max-height:700px chrome trim above. : the controls card is the biggest
+   fixed cost, so collapse it onto one line and hide the hint text. This is
+   what lets nine board rows and five key rows both fit. */
+@media (max-height:620px) and (max-width:860px) and (orientation:portrait){
+  .game-layout{gap:5px; padding:5px 8px 4px}
+  .controls{
+    display:flex;
+    flex-direction:row;
+    flex-wrap:wrap;
+    justify-content:center;
+    align-items:center;
+    gap:4px;
+    padding:4px 6px;
+    max-width:100%;
+    height:auto;
+  }
+  .board{padding:4px; border-radius:8px}
+  main{padding:0}
+  .keyboard{padding:5px; gap:3px; border-radius:8px}
+  :root{ --kh: clamp(24px, 4vw, 30px); }
+  .krow{gap:3px}
+  #segTier, #segMode{grid-column:auto; grid-row:auto}
+  .seg{width:auto; border-bottom:0; padding-bottom:0}
+  .seg button{font-size:10.5px; padding:4px 6px}
+  .hintline{display:none}
+  header{padding:6px 10px}
+  .brand small{display:none}
+}
+
+
+/* ── four-word boards ────────────────────────────────────────────── */
+@media (min-width:861px){
+  /* four boards are much wider than a single Wordle board — drop the
+     rail-mirroring right padding so the play column gets the room */
+  .game-layout{padding:0 18px 12px 18px}
+}
+.boards{
+  display:grid;
+  grid-template-columns:repeat(4, auto);
+  gap:8px clamp(10px, 1.4vw, 18px);
+  justify-content:center;
+  align-content:center;
+  padding:2px;
+}
+.boards .board{
+  position:relative;
+  padding:6px;
+  border-radius:10px;
+}
+.boards .tile{border-radius:5px; font-size:calc(var(--tile) * .5)}
+.board.solved{outline:2px solid var(--correct); outline-offset:3px}
+.qbadge{
+  position:absolute; top:-11px; right:-11px; z-index:2;
+  width:26px; height:26px; border-radius:50%;
+  background:var(--correct); color:#fff;
+  font-size:13px; font-weight:700;
+  display:none; place-items:center;
+  border:2px solid var(--bg);
+  box-shadow:0 2px 8px rgba(0,0,0,.22);
+}
+.board.solved .qbadge{display:grid}
+.answerwords{display:flex; flex-direction:column; gap:9px; margin:16px 0 6px}
+.rword{display:flex; align-items:center; gap:10px; font-size:14px; font-weight:600; letter-spacing:.09em; text-transform:uppercase}
+.rword i{font-style:normal; width:22px; height:22px; border-radius:50%; display:grid; place-items:center; font-size:12px; background:var(--absent); color:var(--text)}
+.rword.ok i{background:var(--correct); color:#fff}
+.rword a{color:inherit; text-decoration:none; border-bottom:1px dotted var(--line-strong)}
+@media (max-width:860px){
+  .boards{grid-template-columns:repeat(2, auto); gap:8px clamp(12px, 3vw, 24px)}
+  .qbadge{width:22px; height:22px; font-size:11px; top:-9px; right:-9px}
+}
+@media (max-width:420px){
+  .boards .board{padding:4px}
+}
+</style>
+
+</head>
+<body>
+
+<header>
+  <div class="header-tools">
+    <button class="iconbtn" id="btnStory" aria-label="Notes" title="Notes">✎</button>
+    <button class="iconbtn" id="btnHelp" aria-label="Help" title="How to play">?</button>
+  </div>
+  <div class="brand">
+    <b data-i18n="title">WORDPLAY</b>
+    <small data-i18n="subtitle">FOUR WORDS · NINE GUESSES</small>
+  </div>
+  <div class="header-tools">
+    <button class="iconbtn" id="btnStats" aria-label="Statistics" title="Statistics">▤</button>
+    <button class="iconbtn" id="btnSettings" aria-label="Settings" title="Settings">⚙</button>
+  </div>
+</header>
+
+<div class="game-layout">
+
+  <aside class="controls">
+    <div class="seg tiers" id="segTier" role="group" aria-label="Difficulty"></div>
+    <div class="seg modes" id="segMode" role="group" aria-label="Game mode"></div>
+    <div class="hintline" id="hintline"></div>
+  </aside>
+
+  <div class="game-center">
+
+    <main>
+      <div class="boards" id="boards" role="group" aria-label="Four word grids"></div>
+    </main>
+
+    <div class="keyboard" id="keyboard" role="group" aria-label="On-screen keyboard"></div>
+
+  </div>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- help -->
+<div class="scrim" id="scrimHelp">
+  <div class="modal rules">
+    <h2><span data-i18n="howToPlay">How to play</span><button data-close aria-label="Close">✕</button></h2>
+    <p data-i18n="rulesIntro">Guess the four hidden English words in nine tries. Each guess must be a valid five-letter word. One keyboard is shared across all four boards.</p>
+    <div class="ex"><i class="c">C</i><i class="p">R</i><i class="a">A</i><i class="a">T</i><i class="a">E</i></div>
+    <ul style="margin:0; padding-left:18px">
+      <li data-i18n="ruleCorrect">Burgundy: the letter is correct and in the right place.</li>
+      <li data-i18n="rulePresent">Rose: the letter is in the word, but in a different place.</li>
+      <li data-i18n="ruleAbsent">Gray: the letter is not in the word.</li>
+      <li data-i18n="ruleRepeat">Repeated letters are scored one at a time.</li>
+    </ul>
+    <p data-i18n="tierExplain" style="margin-top:12px"></p>
+    <div class="storyshow" id="storyShow" hidden></div>
+    <div class="corpus" id="corpusInfo"></div>
+    <details class="license-credits">
+      <summary>Word-list attribution and license text</summary>
+      <p>SCOWL size-80 US English words are redistributed with the notice below.</p><p>Frequency screening and ranking use wordfreq English Zipf estimates by Robyn Speer (snapshot through about 2021). This build plays four five-letter words per round with nine shared guesses; the corpus and tiers are unchanged. The derived list is distributed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>; changes made here: Zipf ≥ 1.0 screening, frequency re-ranking, and targeted editorial exclusions. wordfreq data includes Google Books Ngrams, Wikipedia, the Leeds Internet Corpus, OpenSubtitles 2018, ParaCrawl, and SUBTLEX (Marc Brysbaert et al.; freely available data). See the upstream README for full attribution and license details.</p><p>Company and brand names were cross-checked against public S&amp;P 500 and Fortune 500 rosters plus a curated brand list. Dated and archaic forms were reviewed against English usage-label references including Wiktionary. These targeted exclusions are editorial, not a comprehensive entity or usage classifier; ordinary English homographs are kept.</p>
+<pre>Custom wordlist generated from http://app.aspell.net/create using SCOWL
+with parameters:
+  diacritic: keep
+  max_size: 80
+  max_variant: 2
+  special: &lt;none&gt;
+  spelling: US
+
+Using Git Commit From: Sun Oct 25 14:54:39 2020 -0400 [8ae2a43]
+
+Copyright 2000-2019 by Kevin Atkinson
+
+  Permission to use, copy, modify, distribute and sell these word
+  lists, the associated scripts, the output created from the scripts,
+  and its documentation for any purpose is hereby granted without fee,
+  provided that the above copyright notice appears in all copies and
+  that both that copyright notice and this permission notice appear in
+  supporting documentation. Kevin Atkinson makes no representations
+  about the suitability of this array for any purpose. It is provided
+  "as is" without express or implied warranty.
+
+Copyright (c) J Ross Beresford 1993-1999. All Rights Reserved.
+
+  The following restriction is placed on the use of this publication:
+  if The UK Advanced Cryptics Dictionary is used in a software package
+  or redistributed in any form, the copyright notice must be
+  prominently displayed and the text of this document must be included
+  verbatim.
+
+  There are no other restrictions: I would like to see the list
+  distributed as widely as possible.
+
+Special credit also goes to Alan Beale, whose feedback shaped the SCOWL Supplement lists.
+
+Many sources were used in the creation of SCOWL, most of them were in
+the public domain or used indirectly.  For a full list please see the
+SCOWL readme.
+
+http://wordlist.aspell.net/</pre>
+    </details>
+  </div>
+</div>
+
+<!-- notes: private to this device -->
+<div class="scrim" id="scrimStory">
+  <div class="modal">
+    <h2><span data-i18n="storyTitle">Notes</span><button data-close aria-label="Close">✕</button></h2>
+    <p class="muted" data-i18n="storyIntro" style="margin:0 0 14px"></p>
+    <input id="storyHeading" type="text" maxlength="90" autocomplete="off" spellcheck="true">
+    <textarea id="storyBody" spellcheck="true"></textarea>
+    <div class="storyfoot">
+      <span id="storyCount"></span>
+      <span id="storySaved" aria-live="polite"></span>
+    </div>
+    <div class="btnrow">
+      <button class="btn alt" id="btnStoryCopy" data-i18n="storyCopy">Copy</button>
+      <button class="btn ghost" id="btnStoryClear" data-i18n="storyClear">Clear</button>
+    </div>
+  </div>
+</div>
+
+<!-- statistics -->
+<div class="scrim" id="scrimStats">
+  <div class="modal">
+    <h2><span data-i18n="stats">Statistics</span><button data-close aria-label="Close">✕</button></h2>
+    <div class="gridstats">
+      <div><span id="stPlayed">0</span><small data-i18n="played">played</small></div>
+      <div><span id="stWin">0%</span><small data-i18n="winrate">win rate</small></div>
+      <div><span id="stStreak">0</span><small data-i18n="streak">streak</small></div>
+      <div><span id="stMax">0</span><small data-i18n="maxstreak">best streak</small></div>
+    </div>
+    <div class="muted" data-i18n="distTitle">Guess distribution</div>
+    <div class="dist" id="dist"></div>
+    <div class="btnrow"><button class="btn" id="btnNewGame" data-i18n="newGame">New game</button></div>
+  </div>
+</div>
+
+<!-- settings -->
+<div class="scrim" id="scrimSettings">
+  <div class="modal">
+    <h2><span data-i18n="settings">Settings</span><button data-close aria-label="Close">✕</button></h2>
+    <label class="field"><span data-i18n="setTheme">Theme</span>
+      <select id="setTheme"><option value="dark" data-i18n="dark">Dark</option><option value="light" data-i18n="light">Light</option></select>
+    </label>
+    <label class="field"><span data-i18n="setStrict">Check guesses against the dictionary</span>
+      <span class="switch"><input type="checkbox" id="setStrict"><span></span></span>
+    </label>
+    <p class="muted" data-i18n="strictNote">When enabled, guesses must be in the built-in English word list. Turn it off to allow any letter combination.</p>
+  </div>
+</div>
+
+<!-- result -->
+<div class="scrim" id="scrimResult">
+  <div class="modal">
+    <h2><span id="resTitle">—</span><button data-close aria-label="Close">✕</button></h2>
+    <p class="muted" id="resSub" style="margin:0"></p>
+    <div class="answerwords" id="resWords"></div>
+    <div class="btnrow">
+      <button class="btn" id="btnShare" data-i18n="share">Share</button>
+      <button class="btn alt" id="btnAgain" data-i18n="playAgain">Play again</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── data + game ──────────────────────────────────────────────── -->
+<script>
+const DATA = {"meta":{"source":"SCOWL size-80 US English word list (frequency-screened and curated)","frequency_source":"wordfreq English Zipf frequency estimates (Robyn Speer)","answer_words":10496,"dictionary_words":10496,"length_counts":{"5":10496},"tiering":"Zipf-frequency-ranked groups within each word length; non-standard words (proper nouns, places, brands, abbreviations, misspellings) moved to Impossible","lengths":[5],"generated":"November 23, 2026","frequency_cutoff_zipf":1.0,"cleanup":{"original_answer_words":44877,"removed_below_frequency_cutoff":13503,"removed_company_brand_terms":131,"removed_dated_archaic_terms":69,"moved_nonstandard_to_impossible":5680},"lm":"LM answers are drawn from the standard Easy, Medium and Hard words combined","variant":"four five-letter words per round, one shared keyboard, nine shared guesses"},"words":{"5":{"easy":["about","their","there","which","would","other","first","after","think","could","these","where","years","right","being","going","still","never","those","world","great","while","every","state","three","since","under","thing","house","place","again","found","might","money","night","until","doing","group","women","times","start","today","point","music","power","water","based","white","small","order","party","later","thank","using","black","makes","whole","story","maybe","games","least","means","video","local","young","early","level","court","given","often","south","hours","death","large","known","wrong","along","needs","class","close","comes","looks","human","woman","cause","happy","north","watch","leave","light","short","taken","third","check","heart","among","phone","media","major","child","asked","works","quite","gonna","front","final","ready","bring","heard","march","study","month","words","clear","board","field","seems","wants","price","issue","space","shows","force","fight","total","above","share","weeks","sense","april","event","takes","break","sorry","learn","girls","guess","press","movie","added","hands","worth","alone","tried","books","value","areas","sound","stuff","round","stand","lives","model","green","drive","trust","match","range","trade","style","lower","chief","terms","title","blood","stage","enjoy","staff","legal","cover","union","super","seven","paper","daily","parts","voice","built","whose","began","knows","crazy","rules","earth","table","below","offer","truth","sleep","visit","cases","build","wrote","piece","wanna","shall","write","river","gives","speak","store","sales","track","album","peace","funny","eight","spent","radio","plans","allow","brown","moved","ahead","miles","speed","cross","focus","loved","jesus","quick","extra","photo","agree","clean","teams","scene","spend","costs","heavy","train","coach","hotel","lines","claim","goals","named","judge","gotta","image","floor","reach","brain","meant","stock","dance","civil","worst","trump","beach","older","ended","color","names","grand","calls","touch","dream","sweet","shown","drink","doubt","feels","basic","smith","plant","fully","crime","carry","worse","rates","award","block","lived","trial","coast","avoid","truly","catch","stars","queen","types","glass","prior","royal","serve","broke","notes","ideas","songs","begin","plays","twice","worry","brand","views","score","owner","scale","count","fresh","smart","mouth","throw","click","metal","faith","louis","enter","apply","basis","agent","waste","prime","weird","users","adult","grade","stone","items","aware","proud","apart","fifth","tells","units","drugs","labor","birth","prove","lucky","tough","cards","horse","apple","magic","owned","dress","stick","turns","alive","liked","guide","youth","cells","raise","yours","treat","sites","funds","helps","forms","sport","steps","solid","exist","guard","taste","sides","shoot","likes","jones","links","upper","facts","hello","shape","plane","cheap","steel","joint","signs","tired","fixed","limit","ocean","proof","enemy","crowd","homes","chair","banks","noted","trees","honor","asian","email","sugar","stuck","shoes","entry","grant","tests","route","drama","saved","teach","heads","smoke","grown","keeps","squad","lying","abuse","storm","lunch","loves","laugh","angry","posts","urban","chain","equal","taxes","leads","split","quiet","actor","phase","films","truck","votes","mixed","smile","fault","shirt","false","falls","novel","shots","dying","blame","fired","pages","theme","minor","cream","giant","usual","mayor","walls","voted","draft","finds","talks","spoke","drunk","upset","goods","cycle","birds","holds","tools","deals","rural","empty","prize","moves","faces","armed","folks","aside","kinda","guest","frame","favor","teeth","admit","index","fruit","shift","tight","stood","bunch","rooms","grace","crown","error","ships","panel","depth","noise","plate","dirty","crash","roads","chose","shame","print","cable","bible","dates","doors","sight","irish","multi","motor","broad","solar","seats","drawn","tries","brief","paint","pilot","bills","blind","balls","chest","steam","debut","quote","loans","clubs","kinds","exact","trend","yards","swear","reply","wheel","tower","inner","roman","bread","greek","topic","filed","marks","pride","rough","faced","smell","sharp","pants","trick","latin","audio","mount","chart","occur","tears","files","hills","bound","shock","thick","moral","loose","cloud","argue","awful","threw","flash","bonus","refer","trail","gross","woods","minds","uncle","ideal","wings","roles","jimmy","chase","badly","kelly","naked","label","clock","plain","pizza","opens","pitch","virus","newly","comic","skill","ghost","solve","anger","trash","islam","vegas","saint","foods","dutch","crack","kings","boost","knife","hired","steal","sheet","layer","buddy","delay","forth","nurse","rugby","elite","hopes","stops","cares","marry","shell","towns","bench","medal","silly","idiot","forum","gifts","lists","valid","firms","rapid","angle","hence","vital","grass","rocks","sixth","races","sucks","creek","ratio","bands","fraud","lands","waves","honey","sword","spell","scary","logic","strip","meets","glory","juice","cents","daddy","begun","drove","input","risks","holes","dozen","fancy","ought","knock","shops","boxes","blues","bears","maria","flood","swing","roots","texts","rally","kills","stats","alert","rings","parks","boots","jokes","arena","billy","shore","robin","fleet","spots","drops","shake","brave","pound","blast","walks","bones","punch","mouse","piano","fewer","slave","grave","saudi","rated","slide","craft","tiger","devil","sauce","gates","ruled","hurts","beast","candy","dated","cited","alien","relax","fifty","alarm","globe","seeds","spare","hoped","acted","opera","bonds","quest","sized","corps","chaos","tanks","anime","scope","coins","fails","lover","panic","stays","alpha","boats","venue","wells","reads","outer","gains","aimed","wages","screw","brick","suits","mercy","picks","robot","noble","burns","toxic","wider","naval","wound","habit","usage","ultra","tasks","asset","trips","maker","baker","hosts","essay","brush","rolls","snake","ranks","fluid","winds","mills","loads","bobby","unity","fever","canal","nasty","twist","beats","climb","perry","chips","males","fence","sorts","souls","blown","stole","swiss","patch","laser","villa","radar","forty","flesh","dealt","bored","loyal","hated","humor","camps","trace","blade","meals","adopt","sandy","cargo","sheep","nerve","bucks","cried","suite","codes","sizes","metro","spray","liver","grain","bases","verse","lions","grows","mines","rifle","chill","rival","knees","sadly","slept","genre","lease","acres","chuck","fires","fears","shine","bless","couch","crush","tweet","tyler","teens","inter","yield","rocky","vocal","shade","react","salad","twins","sends","welsh","swift","bacon","burst","stake","bombs","hates","costa","tours","pearl","blank","lakes","genes","curve","flows","farms","mason","organ","beans","sweat","harsh","hurry","awake","nancy","eagle","theft","arrow","valve","haven","seeks","cabin","alike","guilt","eaten","delta","ridge","charm","zones","tribe","tends","cruel","canon","poems","stamp","pairs","witch","voter","loses","cared","array","polls","tales","lemon","booth","belly","fatal","derby","shark","cliff","draws","backs","outta","ralph","setup","meter","diary","flags","jeans","olive","sells","dairy","drill","edges","safer","flies","skull","smash","micro","lodge","basin","bride","chick","breed","rebel","merit","fairy","wives","viral","lined","tooth","lords","grief","freak","widow","wears","ports","sunny","flame","penny","saves","drain","ninth","rises","curse","kicks","reign","petty","beard","scare","pulse","fiber","chile","cheat","elder","rides","realm","heels","demon","fried","shout","cheer","graph","brass","pills","stack","crops","alter","shook","clips","audit","aging","nails","dried","joins","spite","blows","logan","buyer","trunk","ranch","cloth","socks","tires","lobby","elect","orbit","eager","cease","burnt","width","shelf","carol","gauge","ferry","rider","paths","badge","buses","peers","ruins","roses","wheat","thumb","sheer","wrist","urged","pulls","stark","loser","legit","vinyl","clerk","acute","civic","indie","exams","minus","puppy","flour","crude","slice","pause","spurs","drone","hindu","probe","remix","spark","debts","straw","weigh","steep","mates","sneak","kitty","whale","dense","adapt","moses","poker","manga","amber","handy","berry","tumor","scout","armor","sally","lanes","steak","ankle","sweep","bulls","clash","grasp","lungs","modes","skirt","polar","waist","spike","drake","curry","toast","cheek","wreck","blogs","depot","blend","brake","pipes","frost","purse","feast","cough","vegan","tense","drank","dudes","czech","iraqi","grove","packs","float","chess","hobby","tubes","newer","spice","locks","lance","sided","lynch","towel","swept","grind","risky","sober","dodge","drums","arise","guild","sonic","bloom","spine","sixty","downs","clown","ashes","prone","siege","cries","cuban","satan","randy","donor","pasta","crane","baked","tenth","plaza","paste","batch","skies","stare","slope","shaft","vault","wagon","bells","stern","blunt","snack","scrap","ducks","stiff","unite","champ","lasts","beers","ditch","sworn","riley","feeds","bikes","onion","jenny","rogue","homer","midst","lacks","hawks","mommy","crews","sings","raids","allah","karma","holly","bunny","teddy","choir","masks","abbey","poles","spoon","baron","shiny","fools","thief","leaks","salon","pools","marsh","alley","ninja","molly","peaks","tuned","roast","messy","vague","bully","riots","burke","maple","relay","coral","hardy","dough","jumps","risen","irony","stunt","wiped","acids","hints","ivory","cakes","wires","seals","halls","niche","porch","flaws","freed","aired","utter","grill","johns","urine","poets","spill","goose","tasty","elbow","exile","pains","ruler","swamp","rains","creep","slots","reset","pumps","merry","decay","imply","stems","mafia","shave","vodka","flown","calif","tapes","tunes","yacht","token","surge","grams","fuels","woody","hatch","drift","slate","scent","clues","niece","hindi","dolls","manor","promo","sands","pupil","posed","fries","spoil","anglo","shawn","venus","hairy","atlas","combo","wines","wired","flush","fatty","ounce","spicy","sting","altar","horns","seize","strap","watts","skins","rehab","belle","raven","rails","deeds","poses","bites","stall","nodes","omega","queue","disco","euros","trout","forge","daisy","doses","worms","bliss","notch","fines","faint","hears","digit","plots","flats","peach","jelly","lunar","flint","crawl","bravo","hairs","silva","tesla","tones","cedar","rover","heath","lifts","traps","norms","syrup","beams","queer","veins","pinch","dunno","scars","arabs","tamil","merge","liner","vivid","atoms","myths","rigid","bowls","dwarf","naive","opted","moron","memes","congo","icons","turbo","brook","laden","serum","belts","skate","coats","hedge","boxer","tempo","torch","aided","rainy","cured","limbs","stray","joker","salty","scots","excel","lamps","proxy","retro","renew","blink","glove","chili","gases","genus","warns","arose","stoke","rumor","owing","thigh","troll","greed","faded","greet","grabs","gangs","chang","pixel","amino","onset","razor","prose","props","goats","brace","steer","monks","bleed","aisle","motto","choke","versa","vista","macro","bingo","tract","cubic","tiles","romeo","stove","ample","fills","slick","vogue","shady","slack","brock","gamma","spies","flora","crisp","juicy","moody","grape","stain","creed","spear","wrath","hangs","tidal","crust","fined","adore","prank","beads","scoop","titan","rabbi","hyper","urges","troop","flock","chalk","blaze","scrub","caves","moist","trait","hides","shale","brent","monte","clone","timer","jewel","sushi","piper","scarf","waits","tails","tying","obese","drown","wakes","yeast","focal","baths","tutor","noisy","borne","gears","dusty","snail","verge","rouge","oxide","diets","erase","ropes","repay","snaps","manly","pence","shove","turks","decor","herbs","crest","loops","fuzzy","optic","hooks","stein","panda","chord","slash","fetch","basil","nexus","cooks","nicer","booze","query","camel","sewer","baton","pedal","lever","cocoa","bates","dummy","comet","rests","chunk","chefs","swell","flare","sonny","wards","dread","smack","flank","leone","cache","lyric","condo","funky","align","hydro","attic","knots","groom","hogan","flick","await","comfy","plead","slams","lotus","mails","debit","scans","bolts","wedge","gamer","timed","paved","tally","paddy","perks","ebola","malik","motel","alloy","fares","resin","linen","wills","decks","moose","cites","rusty","slips","willy","crank","colts","weary","stint","discs","colon","tents","mound","curly","muddy","fetus","agony","bumps","chant","famed","caste","prick","binge","benny","weber","booty","fixes","highs","avail","abide","nanny","madam","tease","sacks","poppy","piles","raced","flyer","coded","bluff","isles","tango","patty","miner","rents","casts","needy","roofs","swipe","saxon","soils","cigar","circa","wraps","rhino","jolly","hicks","blitz","windy","dwell","vines","venom","mummy","fiery","gimme","cloak","purge","goofy","oasis","woven","pagan","vapor","savvy","paced","frogs","psalm","mango","furry","witty","blush","earns","leafs","docks","rhyme","oddly","thugs","claws","spree","overs","erica","amend","blond","bulbs","sedan","palms","bowel","gypsy","cater","slang","finch","edged","deity","vibes","bloke","specs","dryer","hazel","viola","dolly","algae","flair","yummy","stash","ethic","slain","haunt","waved","hyped","brits","kylie","adobe","logos","butts","salsa","quota","weave","exits","vomit","swore","brawl","chevy","quran","denim","flute","typed","mixes","stool","matte","weeds","fauna","cores","flirt","tread","sails","taxed","dared","truce","unfit","morse","sigma","usher","cobra","aloud","heirs","brink","spins","boast","pleas","piers","inbox","annex","mixer","equip","canoe","birch","cider","pivot","havoc","bland","taped","milky","barge","humid","suing","bribe","arbor","sears","quasi","nasal","jihad","lapse","mural","icing","mimic","idols","shuts","cling","fella","cisco","login","diner","wharf","meats","fungi","deter","rinse","sheds","hires","spans","envoy","cameo","gravy","psych","thorn","scalp","toned","squat","wiser","plugs","rodeo","gloss","sinks","taboo","visas","shire","grips","crate","tides","graft","fanny","mater","leash","crows","crave","swung","guise","alias","ponds","kappa","liter","snowy","swine","annoy","penal","siren","opium","smear","plank","liars","grail","stalk","stink","privy","quake","clamp","racer","forks","carts","inlet","hacks","recap","mains","hoops","stout","kudos","clans","wally","stump","bangs","noses","shaky","yells","menus","patio","edits","renal","malls","squid","mania","pines","roach","prism","taxis","verbs","rites","parry","swarm","berth","sniff","yikes","sioux","terra","aspen","pouch","shack","folds","hound","cages","bogus","cubes","tummy","dizzy","wager","enact","nests","bleak","stale","abbot","fists","mourn","whack","tacos","haram","nylon","ozone","hitch","fritz","rotor","eater","broom","brute","medic","foxes","curls","muted","froze","natal","jacks","torah","diver","darts","salts","pests","filth","agile","torso","genie","aides","momma","ledge","heats","hubby","crook","mined","glued","carve","fades","piled","melts","starr","modem","latex","demos","fetal","motif","zebra","shear","snoop","tenor","gorge","ether","basal","finer","elves","fused","wipes","peril","abyss","crabs","arson","pores","necks","papal","polly","babes","satin","disks","twain","fairs","maxim","desks","misty","robes","cones","tonic","broth","slows","quits","germs","vowed","pinky","evade","heist","cocky","malay","jumbo","gland","binds","spawn","waltz","ditto","chops","mecca","ticks","moons","slime","towed","sighs","kraft","louie","racks","reuse","biker","kinky","welch","chats","scams","dunes","otter","moods","butch","haste","relic","vicar","woken","ching","crore","dixie","judas","carbs","apron","glare","reefs","coils","exert","leaps","lends","hefty","slump","nerds","avant","santo","cords","cadet","synth","hunts","geese","dumps","azure","evils","craze","phony","faked","ramen","tammy","ebony","boxed","coupe","studs","sleek","regal","maize","latch","sling","hikes","cures","hymns","folly","itchy","sheen","lofty","bends","fumes","libel","tombs","picky","junta","brows","prima","plush","temps","fudge","smoky","glide","plaid","adept","spade","solos","swans","doggy","vowel","bowed","flung","eerie","farce","fling","gemma","shiva","cutie","irons","rowan","buggy","hinge","vents","manic","mamma","melon","seams","synod","ethos","shred","heals","dodgy","scuba","viper","lousy","heaps","hydra","gloom","overt","limbo","donut","reins","pious","garth","kyrie","beige","incur","stony","toxin","sonar","taper","emery","bulky","dives","piggy","flops","tolls","latte","shrug","wasps","leafy","bubba","lipid","cello","detox","wacky","husky","truss","undue","perch","harms","feral","sorta","laced","boils","hasty","flips","assay","sinus","ramps","glaze","aches","whine","jerks","frail","fishy","joked","stung","rhine","saver","comma","geeks","beech","banjo","tweak","abort","polio","lucid","dogma","evoke","lowly","leans","snuck","amish","petit","bytes","helix","stair","bison","silky","hover","potty","angst","nouns","homie","macho","groin","frown","godly","knack","expel","lured","fitch","missy","quilt","sauna","suede","uncut","gowns","tweed","leach","snare","maids","widen","stomp","dandy","brood","lefty","tiers","eased","timid","chemo","scrum","kilos","colby","fonts","kayak","trays","recon","forte","waive","cuffs","vigil","braid","bulge","fours","drags","kneel","maori","paleo","lotto","horde","nitro","aroma","dukes","fakes","pesos","triad","gated","sissy","lambs","valor","looms","girly","forts","shone","feats","clout","taker","poked","hoard","budge","corny","droid","emoji","koran","proto","ovens","payer","serge","hanks","nudge","feces","pints","pours","dares","tempt","bathe","giddy","whiff","kiddo","mover","ionic","sassy","tramp","lawns","tonne","herds","flake","moths","aunts","lorry","rowdy","bouts","wield","goons","bling","chico","takin","gnome","volts","lymph","lupus","palsy","polka","defer","flaps","flask","cupid","slabs","dries","skier"],"medium":["fluff","brisk","jails","giver","waged","telly","swoop","slums","repel","whoop","bundy","hades","haute","plump","soaps","vests","epoch","gator","shrub","plume","magma","whips","chute","amaze","stead","foggy","nutty","drier","lumps","warms","fated","femme","lemme","samba","locus","tulip","slant","codex","facet","wares","saber","posse","floss","firth","frees","kinks","bagel","soles","bumpy","moors","fates","tacky","spelt","bigot","britt","conte","cowan","genoa","playa","valet","nifty","combs","croft","seine","shawl","busts","leech","grate","paces","madly","hilly","nerdy","felon","slaps","huron","salle","thong","theta","fable","strut","swirl","pears","infer","lager","zoned","laird","baggy","gabby","aunty","carte","khmer","carat","axial","gents","gusts","swaps","pixie","snuff","fouls","cults","awoke","sever","grunt","mucus","crept","chore","skips","footy","filly","halal","curvy","taser","hijab","stoic","coles","avian","bayou","barns","fluke","chime","avert","nukes","delve","nosed","sects","lobes","hater","growl","pasha","stoop","soggy","actin","puffy","modal","grids","wafer","quail","abode","hippo","pluck","juror","clams","scorn","rabid","hails","dazed","inept","moans","quirk","harem","vouch","golds","dowry","liang","macon","porte","autos","rants","tarot","reels","creme","molds","pinto","patsy","hives","hoist","chaps","ferns","laces","aptly","amuse","murky","brunt","groan","twigs","slurs","massa","sikhs","smurf","franc","folio","lilac","vases","padre","ducts","mules","spout","canes","gully","quill","spire","fleas","whisk","revel","sully","fives","rower","mayan","hoods","soups","epoxy","crypt","mower","tufts","clasp","deems","licks","doves","skunk","spoof","peeps","riffs","rouse","oiled","jerky","arias","fiend","pesky","sheik","scant","sloth","alibi","edict","prays","trope","aztec","hurst","tonga","butte","aloha","heron","savoy","remit","foyer","totem","inert","lumen","tonal","piety","grime","goers","booed","pinot","spank","supra","barre","acorn","haiku","marge","gable","tunic","howdy","munch","waxed","popes","puffs","aloft","fared","inked","bleep","beset","slimy","spits","duped","spied","snout","amman","lakhs","reddy","busty","toner","nomad","shank","revue","thyme","fuses","roper","brine","mogul","nicks","churn","unify","moles","rigor","beets","hunch","upped","loner","dolce","hells","terre","diode","hertz","ester","aegis","deans","zeros","ascot","brill","mites","leaky","coney","caged","quack","gills","rages","semis","raged","vedic","quark","divas","teeny","bosom","cools","trams","slugs","leapt","swede","rarer","stabs","argus","biggs","rupee","khaki","hutch","winch","anvil","cadre","koala","swami","petal","diced","jetty","goody","trove","fixer","drool","muses","cabal","decoy","foray","fussy","honed","snipe","friar","smirk","cramp","stave","poise","holed","mocks","accra","merle","monde","scion","amour","ulcer","sores","vigor","crock","erode","yanks","rondo","ceded","kebab","banco","bantu","knobs","axiom","sabre","reeds","chino","longs","moray","speck","mints","buffs","emits","nacho","graze","fangs","mince","expat","decal","quart","snort","warts","typos","lingo","fecal","titty","kanji","vices","execs","cumin","adorn","barks","meaty","swims","ruddy","sahib","tamed","scala","tempe","celeb","kiosk","tiled","sieve","jazzy","tenet","bower","swain","vials","dials","domes","hippy","roost","spore","booms","gusto","gulls","capes","femur","duchy","coven","quell","shard","pushy","apnea","banda","largo","duvet","sable","hoses","gurus","druid","eject","rayon","fryer","mares","molar","freer","dorms","larva","stirs","slush","brews","forgo","pawns","smelt","aloof","aback","livid","cajun","convo","lotte","primo","parse","visor","memos","mocha","tiara","tarts","axles","punks","savor","coals","bushy","noose","taint","clung","dined","calms","caved","brees","fonda","volta","panty","colds","alder","odors","talon","bales","crumb","jaded","idiom","plums","ember","clots","thump","scour","dames","gleam","snows","pooch","yearn","erupt","gummy","dived","truer","evict","bossy","diddy","emmys","kites","caddy","prune","whirl","piped","chasm","crass","taunt","navel","perky","llama","chimp","edema","steed","liege","haves","brash","adage","flack","payed","hiked","inuit","sansa","totes","embed","saith","lures","ovary","geeky","deuce","vixen","cleft","doped","tacit","silos","senna","chewy","runny","whims","clump","wreak","mushy","petro","simba","waugh","layup","ethyl","pings","yarns","pecan","grads","dimes","pique","eases","grits","shoal","heady","twine","glows","hotly","amiss","smite","cuter","assed","bueno","homme","libra","modus","twink","techs","boron","aorta","plumb","sages","bugle","flier","mated","girth","bogey","vying","beret","pokes","gasps","frisk","plano","porta","posey","tuner","gecko","lathe","babel","cysts","reeve","clove","beryl","oaths","epics","ensue","brats","sodas","chump","roars","spilt","sixes","outed","carta","comte","iliad","serra","sutra","servo","infra","xenon","knoll","mulch","rerun","tibia","saucy","toads","gaunt","suave","wilds","heave","ayres","brant","nance","pooja","sakes","radon","putty","dykes","swish","helms","keyed","ponce","runes","gauze","amity","panes","hulls","masts","hales","afoot","artsy","ghoul","whiny","canny","sewed","stuns","feuds","claps","doggo","dumas","hamza","mirza","zaire","maven","riser","stork","curie","nappy","nears","pesto","slits","rafts","thane","boned","skits","tithe","spook","duper","banal","swoon","flees","pasty","frock","camus","madre","manus","topaz","crepe","bongo","nymph","cairn","earls","bimbo","gamut","prawn","soars","flaky","puree","kiwis","tipsy","coups","duels","waned","paler","campo","crocs","emmet","mavis","nicht","debug","sofas","amigo","carer","anode","argon","briar","comer","tapas","lupin","faves","chock","caper","pimps","salvo","halts","burgh","proms","nadir","gooey","cacao","raked","mufti","atone","ahold","ceres","leary","provo","razer","sodom","enema","verve","inset","atoll","trier","veils","eaves","domed","surly","greys","drips","gulag","limes","slung","lunge","cotta","horst","uzbek","spool","tween","henna","hinds","eared","bonny","lough","spurt","olden","lumpy","bores","nines","hauls","teary","wonky","riled","cline","hakim","laker","lindy","minas","seton","raves","minis","stubs","dents","corgi","bebop","grays","grout","heros","gazed","mists","swath","spasm","dusky","yolks","sleet","seedy","adieu","gaudy","musty","tinge","roped","fermi","gauss","jello","dales","wicks","stent","shunt","manta","gourd","grins","mores","lurks","dingy","burly","covet","fizzy","celts","chara","liber","pilar","summa","wiper","erred","agate","aster","canto","gripe","foils","cynic","mumps","voids","salve","gales","fjord","mired","barbs","scaly","lolly","vexed","gruff","reeks","imams","flume","scold","faker","alkyl","ortho","trois","craps","vitae","bezel","prong","lusty","pease","filet","tongs","manna","peels","knelt","winks","pinks","crick","sloop","trite","hyena","dunks","peeve","sawed","tusks","amped","gonzo","lazar","mille","milos","whigs","clogs","blurb","levee","duets","amine","mamas","honky","tabby","silks","batty","bitty","sills","allot","conch","jeeps","spate","dimly","showy","hares","scoot","tilts","chirp","lurch","leper","razed","betta","clays","golem","mondo","probs","sarin","tatar","mambo","glade","tabor","chews","aural","sepia","hiker","gulch","moped","curbs","loony","weeps","blimp","irate","elude","howls","scoff","rowed","dally","clary","hausa","lapis","milfs","popup","varna","quads","lapel","safes","trims","jocks","auger","tawny","buoys","credo","pansy","mowed","omens","maxed","amass","cardi","chica","parti","ronin","parka","wands","islet","laity","foams","midge","snore","posit","goths","awash","wimpy","brawn","grimy","stank","puked","anima","boson","guile","comps","hallo","sited","cacti","pared","pikes","dingo","shrew","prowl","soapy","chaff","froth","homey","waver","natty","rifts","quash","wring","spiky","irked","lovey","shush","crump","lobos","metoo","redox","rishi","zorro","lemma","berks","lasso","zonal","drape","fords","beefy","tamer","agave","scone","boars","beaks","innit","boing","orcas","ouija","polis","redux","shona","steen","tajik","vichy","bally","reals","strep","unmet","bough","beaux","fugue","beeps","emcee","glean","lurid","gutsy","pales","dicky","bakes","trill","lanky","crony","biome","hafiz","stipe","tetra","delft","verso","askew","pygmy","zooms","skids","hunky","ganja","riven","bicep","dorky","outdo","agora","corso","howes","vroom","cribs","folic","phish","mitts","mauve","ravel","chard","taffy","pacer","rakes","kilns","wiles","golly","loins","omits","elegy","gouge","evens","tepid","tripe","casks","fiver","arsed","dewar","hmong","scape","stade","wests","labia","glyph","saggy","anion","touts","gumbo","durst","splat","fatwa","skeet","inane","bards","leeks","balmy","septa","sneer","usurp","cuppa","serfs","caked","bento","nitty","coder","adder","rivet","algal","degas","mazes","bream","tardy","ochre","twirl","minty","moldy","plows","chins","allay","ghazi","leger","lowes","orang","vardy","xhosa","inlay","easel","paras","grist","ducky","abate","squaw","busby","shins","slats","blocs","sappy","throb","dopey","shill","sacra","grope","toyed","poach","skank","speer","liens","poser","enrol","roomy","bilge","conga","wench","terse","pylon","daffy","loopy","bight","obeys","mused","porky","refit","seeps","jumpy","dicey","loath","bonne","codec","griff","spina","twill","tutti","spiel","torts","swank","glens","spunk","ladle","glitz","punts","gavel","tacks","tubby","clank","shirk","pumas","brags","cushy","gaffe","yawns","casas","farsi","hoppy","mensa","phage","rhone","solon","yucca","baits","shams","waxes","trawl","stews","dwelt","colic","cinch","lopes","agape","gipsy","recur","halos","frets","anise","snags","ricks","glint","sired","oldie","altho","cilia","rajah","pelts","devel","lidar","lycra","masai","padma","sault","snark","serif","lofts","jiffy","mossy","igloo","welds","spiny","tangy","swabs","quint","dings","tuber","dawns","ripen","bared","mamba","abhor","pasts","dilly","raspy","choco","gauls","sturt","pager","karat","decaf","affix","dinky","rumba","foals","mages","saree","skiff","tucks","liven","bunks","krill","clang","wrest","coped","afoul","oozes","dobby","glebe","naira","rance","uhuru","expos","lisle","karts","morel","mirth","tulle","blurs","ruble","doers","fells","quips","taiga","hokey","dosed","snarl","oomph","dregs","clink","twats","mammy","wowed","gloat","plebs","luger","noyes","prost","mikes","gizmo","covey","wince","crimp","bevel","senor","amply","magus","sagas","guava","clack","tomes","toots","pithy","guano","pacts","gazes","husks","washy","aways","blatt","brava","hoyle","pauls","sayed","swamy","bylaw","knits","mezzo","bursa","scrip","bloat","downy","bolus","rears","sheaf","halve","rebut","crone","peeks","chums","tints","saran","decry","plies","tater","pangs","exalt","jaunt","louse","snobs","biter","khans","frith","levis","nawab","rabat","tanto","thunk","wicca","axons","locum","snide","bests","nooks","gusty","knell","dorks","sowed","vamps","douse","burka","alway","cleve","logie","mucho","reiki","telco","vespa","vesta","dinar","cocos","cased","bidet","blobs","harps","ditty","aline","baldy","reams","hooch","droll","staid","bodes","leery","soaks","waded","kooky","ovate","lobed","scabs","feign","prude","cates","corky","fader","zooey","retry","torus","fleck","peony","hymen","sleds","lemur","stags","knead","smock","loons","corks","fossa","staph","thins","liken","poops","bazar","geist","hocus","kandy","missa","narco","odeon","quant","rebar","wahoo","humps","futon","tubal","slurp","reedy","myrrh","rinks","plied","twang","whorl","segue","rooks","poppa","miser","tryst","curia","wordy","bawdy","beaut","bails","pappy","begum","meted","catty","hasta","henny","holla","laver","mises","nazir","roque","savin","unzip","spake","radii","nodal","dimer","moxie","dikes","larch","writs","bandy","rungs","arras","milks","flail","jawed","nosey","toddy","turds","cower","bendy","hammy","sicko","bogan","causa","cubby","garbo","janes","neves","nizam","seder","hunks","altos","sarge","taupe","batik","trios","pokey","snafu","miler","usury","testy","veers","anker","evert","gyrus","spitz","surah","twerk","synch","divan","treks","cubed","borer","chomp","rosin","quays","rebus","hosed","pucks","peppy","purer","fasts","shorn","undid","betel","dozed","muggy","slays","appel","blume","carle","cuddy","culpa","dixit","infos","liana","manet","sangh","thorp","tikka","zaman","datum","bruin","zippy","prion","chine","profs","sires","furor","crags","coons","exude","wooed","unwed","creak","skimp","roams","feint","antsy","boozy","dinos","karst","lordy","mongo","toons","wilco","yatra","terns","campy","lamas","sooty","offal","sabra","droop","untie","scowl","shied","jakes","pyrex","sambo","shura","wifes","chars","taxon","boney","paves","mange","dotty","bares","lauds","knave","raved","scrim","dunce","vapid","harpy","matey","preys","elope","getup","butyl","dewan","droit","hight","motte","nanna","sakai","testa","sager","bijou","cress","coves","wooly","lusts","guppy","neigh","oriel","flyby","annul","whizz","ogres","whelp","egged","biota","canna","kendo","sabin","tippy","ummah","yorks","balsa","bongs","piney","betas","strum","ashen","leggy","borax","grubs","yucky","lithe","dupes","augur","drawl","cokes","curds","beady","blurt","ameer","crips","doozy","gundy","kalam","pulis","snook","zacks","faxed","preps","cheep","boles","ovals","djinn","joust","ratty","colas","satyr","zilch","spuds","pudgy","peaky","aedes","penne","xenia","gnats","becks","spars","copes","bogie","aggro","emote","apace","coops","skied","lifer","manse","afire","slyly","tills","zetas","albee","arles","buzzy","combe","gault","glial","layed","leben","linky","morro","trine","volte","faxes","lexis","codon","filer","papas","avast","paged","kiddy","locos","calyx","ambit","hoots","scuff","putts","corns","mutes","spews","voles","gongs","sibyl","belie","wails","goner","spats","allis","basta","cajon","haida","krabs","nubia","purim","sucre","zippo","limos","broil","basso","nonce","didst","amide","joule","dears","wisps","warps","syncs","larks","idyll","unlit","pally","gruel","kneed","frack","claro","duomo","forme","kissy","loach","mungo","selah","syrah","tuple","krone","curio","belay","tarry","endow","musky","manes","sprig","robed","singe","sated","mooch","sways","jokey","bloop","fosse","livre","lysis","rager","repos","trike","glues","junky","kilts","crier","ficus","alums","conic","shyly","dower","jinks","seers","glans","boggy","mutts","wispy","skint","pitta","dines","ovoid","imbue","plait","trots","ghats","afore","artic","festa","genet","lomas","rioja","sitar","foamy","zesty","burbs","begat","dowdy","ached","ennui","pacey","wryly","smuts","paean","argan","clift","cutty","hants","hissy","meuse","omani","pacha","rayed","tatts","varus","rimes","trice","coley","saris","croak","whist","panto","frizz","purrs","clued","chafe","mealy","coots","slags","botch","cowed","woozy","lefts","kiowa","mache","paseo","ricin","woops","miter","maxis","sedge","stile","piste","umbra","aphid","umber","areal","creel","polyp","runic","echos","wimps","ducal","ulnar","vagus","biddy","nuked","beget","nobly","baste","pried","stunk","cagey","blare","aleph","binks","corse","deets","delph","holme"],"hard":["ligne","minos","punto","smoot","dirge","dowel","atria","kraut","wacko","buxom","ingot","slink","humus","tinny","talus","motes","jammy","blips","nippy","hurls","gassy","dozer","frist","jeune","pouty","snead","tonks","webby","wikis","dells","cleat","rummy","hanky","clade","stilt","weedy","dross","sooth","auras","shuck","beefs","acrid","gayer","dweeb","meows","asura","bigly","bindi","fibro","fille","fugly","gutta","humic","lamia","legge","logon","mylar","sheva","sigil","calla","tarps","malts","wrung","oases","impel","caped","spurn","hulks","fanon","iliac","kiley","oiler","quine","sider","soler","zilla","brier","wilts","monad","phlox","gorse","burro","tress","ketch","scram","kazoo","pupae","comas","sours","cholo","cooch","helio","lossy","picts","rebbe","thein","telex","galls","opals","kooks","skein","canst","sumac","rares","ardor","reaps","copse","oozed","wanes","yodel","weepy","venal","gulps","baloo","batts","cryer","grice","heald","jebel","kells","libri","punky","salix","shute","stele","yerba","prods","imago","loris","macaw","sulky","antic","tines","dryly","snubs","hobos","sinew","yoked","bated","brack","chola","compo","conus","gomer","manas","manos","metis","pekin","roose","stang","taras","tilak","zakat","scamp","egret","pinup","spams","jeers","weirs","cluck","fests","swill","dumpy","shuns","rinds","barmy","bardo","biles","fubar","jukes","licht","meads","ratan","spica","telos","zines","dongs","mulls","scree","gilts","meany","frill","mimes","hovel","biked","beano","blain","boric","bromo","carbo","chace","doody","leman","molto","polos","sorel","lanai","idler","rater","smote","blots","vanes","extol","gunny","amble","yogic","raper","picot","opine","abuzz","keels","velar","soppy","coked","burry","dobie","loess","paisa","prana","roshi","rumen","solas","solus","stupa","vanda","weald","payee","hoary","frosh","caulk","gyros","cored","udder","scull","squib","mucky","jolts","tapir","grump","fetid","redid","waken","peaty","abled","agger","benet","bogle","coffs","diwan","fagin","hoody","kongo","marly","matin","morne","phono","ronde","sella","dusts","finis","tings","fount","yogis","soled","soupy","nixed","pecks","scarp","paled","skews","bitsy","borel","gaels","gamba","grift","incan","kafir","karoo","lense","mende","owari","pampa","toros","wazir","youse","marts","harts","belch","teats","abuts","doled","welts","tizzy","twits","pubis","antis","lulls","wombs","peons","swizz","birks","cento","issei","minke","ponty","sasse","shoji","swire","tanga","bocce","elfin","baler","galas","chert","fazed","hones","deign","burps","upend","bunce","claes","doula","hards","lavas","mercs","negus","spink","taluk","viner","dolor","snips","joist","moats","porgy","fumed","gamed","saner","doyen","flout","nervy","amici","clave","cronk","fayed","hyoid","jeffs","klang","kohls","lites","massy","nappa","paoli","parle","radix","repro","ulama","octet","exons","balms","recto","satay","deism","aeons","hooky","genii","ditzy","slobs","abaya","aurum","boras","bulla","douma","gowan","grama","kisan","lesbo","liane","paise","perps","perse","ramis","sayid","sneed","byway","rives","mesas","croup","tench","ilium","attar","frond","ritzy","gored","hadji","clunk","dippy","ebbed","pervs","pulpy","honks","abies","aliya","asana","atman","casco","hansa","kavya","kerns","liger","lysol","mudra","nobby","pudge","ramin","roker","setae","sutta","varia","certs","noddy","wrens","homed","quire","surfs","burrs","loamy","bluer","pricy","recce","strop","rubes","limps","tsars","divvy","anent","devas","feist","hotch","jains","jiggy","melty","mulla","nudie","podge","grebe","plats","swash","huffy","slims","xylem","chive","aglow","welly","julep","wurst","foots","newts","riles","ploys","wrack","softy","chugs","agers","aphis","bluey","cyclo","gules","haver","khadi","kurta","laika","nomen","seely","spall","stoma","thana","torii","towie","vapes","llano","gaily","cusps","sadhu","feted","matzo","briny","croon","culls","pored","axing","boons","lippy","casus","dancy","duals","duddy","feria","fonds","piezo","tanna","techy","tinea","veena","waker","wushu","goofs","tilde","sisal","raver","pleat","tenon","tatty","capon","hoofs","wades","thaws","junks","pukes","fiefs","annas","benes","biffy","borgo","fluor","gally","kutch","mafic","mudge","nihil","oleic","peart","pisco","selva","valla","cruse","muffs","auxin","vetch","fowls","caned","melds","fawns","surer","chide","mosey","humph","cobbs","kranz","mutch","peavy","petre","regex","sieur","tanka","tabla","oxbow","dirks","pilaf","lamer","hexes","sower","pares","aerie","scald","hussy","flunk","tansy","fakir","floes","doted","amrit","antar","bucko","carex","duras","pongo","qubit","senza","sokol","vives","gluon","blest","toils","dooms","deers","milch","preen","brims","gauzy","hajji","huffs","chaya","chook","douce","kanga","lande","lovat","mixup","revie","swale","swart","antes","pails","cotes","eland","plonk","copra","sebum","blued","beery","deeps","natch","lairs","pupal","dacha","bundt","bunty","chiao","liman","nagas","shaul","ulema","zinke","meson","steno","deary","wolfs","troth","fatso","toady","baser","foist","jibes","rearm","eying","adobo","alans","basse","camas","chota","cutch","dural","gammy","lagan","malic","noirs","owler","richt","skink","sloot","filmy","octal","kudzu","micra","toque","limey","ruder","holey","kaput","minks","weeny","offed","basho","brome","bubby","fogle","haugh","kefir","kelty","linga","longa","poofy","rands","recut","yeahs","klutz","maser","bleat","divot","pulps","dryad","banes","wazoo","lento","deist","civet","wheal","bozos","dulls","boule","cakey","finca","gigas","nares","plage","routh","shiel","takis","silty","breve","delis","torte","carob","doily","eider","plunk","groat","withe","bused","tutus","bolas","twerp","dungy","flory","herby","jirga","jocko","kyles","stela","vagal","spoor","novas","hider","gores","sates","doles","czars","hocks","mends","prang","odder","mangy","slosh","skims","rajas","dopes","balti","cella","furth","hutus","juvie","mardy","pinna","sepoy","smits","thiol","prams","splay","ergot","waked","sines","idled","balks","routs","cedes","aspic","aping","nisei","hypes","numbs","gamey","jowls","lames","allyl","culex","diene","easts","jonty","karas","moche","nomos","ramus","renin","sunna","verry","wonga","quoth","shims","perms","durum","felts","warty","gapes","malty","twixt","coyly","loots","yelps","mopey","asker","axils","brung","caput","comix","derma","dinks","doest","effed","folie","glute","hanse","hynde","jambo","makar","olmec","reais","scuse","stell","sylva","ticky","veiny","vivax","rials","yokes","drams","cubit","tames","nimby","lubed","harks","wafts","befit","arris","auric","bipod","cully","goyim","grosz","hijra","kents","lores","maiko","malar","peats","psyop","punny","sheol","shola","skene","topos","gages","horas","geode","dicta","sabot","tunas","vales","tromp","lings","rusts","pouts","louts","hazed","aimer","azide","bothy","darks","dowie","fasti","fuddy","hames","lutea","marah","munda","nidal","paver","pinta","quiff","stich","tiddy","zloty","obits","pinko","dyers","jades","amuck","hilts","talky","wined","bitte","brach","choux","geste","guyot","kugel","lieve","longe","loupe","maggs","morra","novum","purty","sixer","sprue","trant","shays","phyla","bronc","stoat","daunt","retch","pined","bairn","ocher","cavil","almas","arish","dashi","egger","hance","hoyas","kluge","lytic","saker","sanga","scapa","shama","slaty","warby","faery","matts","novae","bassi","berms","villi","gaped","cooed","gnash","hokum","tepee","wormy","mauls","dotes","chiro","deads","galea","heigh","lethe","mucin","objet","perdu","rooty","rowen","salto","sprit","tache","trist","banns","dices","lucre","carpi","acing","swats","plops","broch","doeth","fovea","kasha","killy","matai","pavan","pocky","reman","rubus","sopra","supes","thema","vertu","whare","whish","tykes","lutes","biped","tubed","slake","maces","braes","idles","mousy","flits","unbox","wised","whirr","coste","deoxy","fitts","nulla","ology","ravin","saiga","saman","wools","yager","flied","copay","voile","chubs","lapin","whoso","muzzy","sidle","teems","odium","yurts","furze","clods","fends","finks","damns","dhoti","bacca","biggy","cloke","coble","emmer","izzat","lassi","nandu","pakka","peris","sedum","situs","terai","titer","brads","vireo","minim","moire","romps","huger","bulks","shags","fifer","joeys","butty","pawed","thuds","agios","botts","frits","grana","hayle","henge","hurly","kiang","manto","mayas","skeen","talaq","tates","tenga","swags","dater","sprat","gulfs","uvula","ewers","sylph","fagot","sulks","mimed","agama","anons","cardy","chads","chela","damar","fixit","gesso","jingo","mirin","pedes","spode","tranq","wides","lubes","finny","waifs","begot","squab","carom","carny","slunk","golfs","filch","thrum","drily","blore","bwana","laksa","lammy","minar","muons","palpi","palps","poots","quist","snoke","sofer","totty","yeses","zazen","zowie","coeds","ileum","gazer","wonks","thole","motet","edify","quins","calve","debar","shies","ducat","heeds","gushy","borde","cerci","cooly","crake","dilli","hazan","inlaw","kipps","laith","mazer","mesic","minge","paned","ribes","rorty","rubel","shogi","stylo","verts","voces","riper","musts","cabby","piton","maxes","gnaws","brigs","aking","bilby","canty","cornu","deman","donee","eidos","folky","karri","leavy","neddy","nieve","runup","smush","tolly","tondo","visto","sizer","remap","nevus","oboes","wolds","oaken","clime","licit","argot","vitas","lucks","jemmy","snoot","maned","eking","scums","aider","brust","faggy","giron","izard","kauri","linds","lyase","merde","narcs","satis","serre","shaws","toric","unary","sulfa","sward","jambs","kraal","whens","tangs","ninny","rucks","phial","cooky","doges","areca","axion","bombe","bunds","carls","cauda","emirs","hiver","kimbo","krang","kulak","lares","lunas","lungi","lyssa","maras","moder","paten","sidhe","virtu","yogas","treed","newsy","wussy","souks","ropey","bunts","spick","bahai","bassy","bever","dalle","enews","esses","frags","gyoza","kalpa","khasi","krewe","qibla","raita","sones","stong","vinca","waddy","wiggy","caret","halon","edger","pukka","tempi","globs","toffs","tiler","yokel","goads","caber","korma","veldt","gawky","hewer","arced","frats","noway","rangy","boyar","charr","gloop","hilar","holts","maile","nahal","ohmic","psoas","puddy","pwned","slane","solan","taira","teles","tenno","uplay","inure","tares","aloes","hewed","whelk","ambos","angas","comal","dreck","fleer","galax","garni","gilet","heman","hirer","koine","perea","putti","sabir","sofar","rices","resit","bosun","davit","gimpy","qualm","dolts","poofs","skulk","manky","forel","jawan","klick","molla","rodes","stull","tokay","wowee","ragga","tuxes","junco","gonad","newel","flues","kabob","tiffs","gaits","dowse","scads","basks","plebe","gunge","ogled","asper","bekah","campi","ceiba","doona","goopy","junto","mande","mooks","murex","nixie","pardi","raker","rober","sorbo","tyers","warez","wavey","yukos","nulls","pipit","avers","capos","ferny","fiord","peals","dully","jests","chows","hexed","wanks","arcus","eldin","halfa","hause","marls","moola","parvo","plena","repin","selfs","silex","tangi","valse","whomp","yetis","ragas","schwa","quids","tunny","ivies","chits","wends","slops","pyres","appro","burin","eosin","folia","maced","shahs","simps","tenge","teste","toile","toman","woosh","yappy","carps","spiff","naves","okapi","bergs","pries","sifts","tarsi","bhaji","doper","askar","boche","capiz","decon","dunny","krait","marae","munis","palla","spier","vakil","zingy","hadst","tubas","orris","thous","pitas","braze","prats","lardy","crams","ruses","togas","bocca","canso","haole","kindy","kroon","logia","nanas","panga","pardy","plast","rebuy","simul","soman","spang","spirt","unban","vampy","vodou","volks","liras","crape","corms","baize","owlet","miaow","bract","aargh","armer","boite","druse","flite","gists","halfs","klong","likin","linac","nates","nones","pandy","payor","plink","raphe","siver","sware","whang","unset","wader","clews","setts","foxed","trews","hooey","skoal","cowls","seamy","quaff","deify","auris","brith","crise","graal","kilim","lathi","lysed","menta","mento","neons","repot","tatin","taxol","wedel","tikes","cecum","rasps","flubs","sepal","byres","fulls","ditsy","vexes","ancho","chirk","crits","donga","ergon","hakam","humpy","jnana","joram","kloof","monie","moony","morts","nidus","obeah","ponts","saros","segar","sexts","terek","withy","exult","snood","ousts","caner","schmo","mires","ricer","jinns","abaft","dodos","cades","delts","dicer","dyads","eikon","macer","milia","mings","nisus","ordos","presa","salic","tolan","trave","tuffs","tynes","urate","varas","rheum","baled","apter","prole","scats","emend","coned","runts","pshaw","brays","acari","afros","ament","beaky","colly","dojos","dumbs","frons","gilas","hoser","imari","loper","miche","parol","renne","sabes","senti","yangs","demur","alack","titch","sunup","dishy","bided","brose","eniac","flyte","geoid","helos","leges","mizen","progs","softs","syren","targe","tushy","volar","alkyd","gouty","naiad","gimps","cocci","caver","miked","meres","mucks","liker","abaca","abele","aesir","amido","benni","beres","bhang","cyano","drome","duces","forbs","fraps","gamay","gyres","kente","kikes","kukri","parly","poley","psion","pyxis","serai","spazz","taube","trank","treen","trona","trull","wakil","yamen","infix","bunko","bunco","ovule","ocker","frier","samey","drabs","beany","copal","duroc","furan","gazoo","gobbi","kemps","musca","musha","primi","quale","rathe","scart","soddy","strad","sulci","toles","moots","vivas","tipis","toted","elide","abeam","fuzes","tokes","aldea","amies","anana","bants","cooee","frass","griot","kabab","karns","muley","ninon","oleum","phare","recco","sabal","sensa","solum","tanti","urena","macks","recta","bruit","celli","babka","canid","deray","facia","gebel","gunda","hosta","imine","kames","kempt","loafs","nebel","pokal","quina","scaup","sente","soave","soldi","thuja","uteri","metes","silts","papaw","beaus","ables","boral","darky","diffs","esker","fenny","gular","kanes","kombu","netty","oculi","panne","pooka","rache","sains","secco","seres","shoyu","souse","tenny","tragi","weans","womyn","kapok","zombi","rotas","pigmy","treys","ruffs","shyer","swigs","snaky","frump","baddy","umbel","ancon","araba","bibbs","cedis","choli","cocco","cuppy","ejido","grody","gussy","herry","keech","kilty","rimer","roble","serry","talas","toker","trigo","vison","zygon","fiche","rumps","polys","cruet","pekoe","sprog","bents","platy","gaffs","damps","snick","boink","chuff","diazo","doomy","fiats","khaya","laich","lotos","malva","noons","porns","quare","steem","telia","tichy","zings","gamin","okays","farad","piker","lamed","scuds","moggy","achoo","plods","hollo"],"impossible":["obama","scott","trans","syria","roger","allen","wayne","diego","larry","danny","mario","aaron","evans","helen","marie","craig","jamie","keith","maine","tommy","blake","eddie","kenya","putin","julia","colin","dubai","intel","dylan","milan","jesse","singh","lloyd","kenny","derek","leeds","blair","bryan","cohen","glenn","shane","ellis","annie","isaac","seoul","perth","admin","betty","marco","tampa","nixon","ricky","mitch","idaho","sudan","vince","ghana","quinn","lanka","yemen","whats","hayes","biden","brett","joyce","andre","kerry","walsh","cairo","wendy","nobel","felix","ahmed","cyrus","nepal","floyd","diane","tracy","libya","bruno","intro","allan","trent","pablo","edgar","lopez","jared","rhode","megan","flynn","qatar","elvis","nigel","paula","leigh","chloe","pedro","payne","gavin","bella","sofia","doyle","jonas","carey","dixon","myers","clyde","damon","klein","corey","ethan","salem","carlo","meyer","byron","kathy","nikki","perez","aston","abdul","percy","clare","edwin","gibbs","naomi","sasha","bronx","kirby","jules","hague","nolan","lagos","marty","ahmad","owens","assad","hamas","fiona","angus","anita","becky","denis","ellie","clive","gerry","dante","omaha","rosie","fargo","sammy","pratt","mayer","lydia","anton","hanna","geoff","shaun","cindy","gomez","royce","giles","peggy","agnes","mccoy","burma","jorge","irwin","lamar","osaka","miley","monty","zelda","aires","jenna","cathy","jaime","ariel","sonia","malta","bowie","jonah","clint","bryce","locke","henri","caleb","tibet","paige","baden","boyle","ernst","cecil","jamal","bauer","bowen","weiss","conor","eliot","nicky","klaus","ryder","mckay","foley","getty","oprah","reese","reich","patel","haley","tulsa","claus","yates","sunni","freud","ramos","lyons","lucia","sinai","adele","ernie","niger","orion","vance","dewey","carla","heidi","lenin","gould","sloan","sachs","wilde","daryl","gregg","della","boone","blanc","buffy","chung","papua","wigan","betsy","basel","cyril","julio","conan","abbas","barca","moran","duffy","kyoto","wolfe","kabul","paolo","judah","alvin","hanoi","elton","stacy","samoa","huang","cooke","olsen","tanya","upton","denny","tomas","lenny","adolf","reyes","carly","mcgee","mandy","plato","leroy","kurds","adler","boise","baird","gupta","novak","angie","vicky","renee","braun","pluto","rubin","lowry","ramon","akron","grimm","poole","davey","norma","maher","ethel","roche","darcy","tatum","titus","garry","rufus","timmy","ortiz","olson","turin","debra","tudor","bosch","nadia","busch","wanda","ollie","vader","vinci","cesar","sykes","marin","assam","verde","palin","akbar","macau","waldo","dalai","clair","bihar","timor","hodge","devin","aidan","petra","mosul","emory","shrek","lacey","sadie","elise","ewing","libby","mabel","luigi","donny","robyn","slade","hobbs","greer","greta","russo","orton","susie","myles","wolff","darth","lynne","norse","dyson","terri","cosby","regan","vicki","matty","aryan","silas","lotta","fidel","tahoe","danes","milne","crete","dhaka","regis","patti","celia","nehru","elmer","daley","josef","yukon","bragg","ogden","duane","derry","vidal","tessa","ibiza","josie","texan","heres","meade","asher","alton","horne","alden","darby","erika","elgin","paine","ringo","pryor","emile","gayle","nelly","selma","woolf","ruben","abuja","bette","munro","jodie","nafta","grady","allie","artie","potts","niles","andes","dinah","moira","hilda","aries","micah","luton","duran","serbs","botox","rocco","minsk","kayla","ennis","mindy","hawke","naacp","glock","arden","elisa","lyman","enoch","riggs","elsie","earle","leila","jayne","indus","boyce","erwin","hines","aiken","virgo","monet","spock","faust","orson","tully","morph","lorna","capri","ronan","caine","linus","janis","hwang","lizzy","delia","maude","prius","gallo","simms","loren","draco","smyth","anzac","raoul","gough","rambo","sochi","leith","argos","karin","margo","davos","benin","dunne","janus","hagen","aisha","parma","cabot","dawes","robby","oates","iqbal","epsom","tunis","tania","wynne","aimee","utica","maury","ronny","bader","erich","greco","mckee","gaius","ginny","hough","brice","lille","jaffa","dakar","puget","petri","sagan","goode","davao","gower","midas","waite","acton","kafka","camry","ashby","raton","rigby","ebert","cymru","fleur","maris","kline","keene","bambi","odell","crewe","luisa","marcy","dolby","galen","kmart","siena","hiram","garza","doran","lynda","keats","boyer","sonja","boggs","ronda","horus","bevan","astor","freya","anson","nauru","tilly","herod","palma","kelso","leona","osage","knapp","ponzi","osman","wylie","tasha","layla","bobbi","selby","aruba","huber","karla","ascii","errol","verne","dario","ziggy","gabon","yeats","burch","meier","sybil","sabah","micky","laing","hagan","shang","defoe","soyuz","tamar","nader","frodo","abram","lucio","banff","philo","gwent","judea","kurtz","somme","erick","golan","pitts","bloch","maura","barra","snell","powys","kauai","bahia","tripp","deane","ricci","shiro","plata","finns","trina","byers","ayers","myron","madge","hesse","magee","haifa","irvin","barth","lomax","lenox","ervin","garda","surat","ghent","alana","prado","davie","aggie","wilma","lewes","coyle","topsy","fatah","indra","neath","hayek","pippa","enron","abner","patna","agnew","seuss","dalek","haydn","mysql","bilbo","mahdi","nevis","quito","peres","knopf","pliny","verdi","lazio","jacky","solis","purdy","dolph","diggs","estes","ozzie","hegel","avila","krebs","helga","tonya","ochoa","fuchs","macao","rojas","norah","laval","hunan","truro","desai","euler","samar","rocha","trudy","vedas","thurs","nicol","kelli","ender","warne","surya","wuhan","sousa","ayala","botha","willa","remus","arian","rouen","essen","conde","slavs","randi","volga","janie","medea","dijon","leyte","oxfam","nuevo","carne","basra","otago","mauro","paton","paley","padua","elgar","effie","athos","ypres","corby","marla","loire","lando","sheba","donne","berne","havre","mainz","glynn","jewry","stans","rhoda","coker","addie","ozark","luzon","reade","dumbo","kochi","oreos","marti","amiga","laban","rollo","bligh","eldon","durga","assoc","brest","spiro","gooch","murat","geary","oakes","rabin","newry","livia","mcrae","mears","shari","meiji","paola","rolfe","cowen","indio","arran","cadiz","alisa","dinka","mahan","sadat","luxor","kirin","thais","pasco","sligo","liszt","palau","timon","corfu","gordo","tyrol","kerri","monza","nunez","tonto","dulce","keogh","ripon","tobey","darin","cerro","tilda","mosby","udall","rizal","faroe","fromm","pauli","rodin","auden","greig","kasey","nairn","mitra","lundy","epcot","heine","sitka","morin","elway","zappa","mamie","salas","teton","frome","neely","sanaa","gilda","norad","sahel","freda","lhasa","chiba","alban","lucan","praia","henan","carew","beyer","blyth","munoz","beebe","lucca","olney","shaka","peele","bynum","malin","tutsi","velma","alger","moria","ibsen","joann","bixby","ocala","debby","godot","gwynn","babar","weill","gilly","hebei","surry","orrin","tiber","skoda","thule","hamer","bevin","enugu","vries","boers","perot","dirac","chula","juana","advil","berta","donal","hagar","haber","verna","edson","uriel","peake","karol","braga","capra","minna","lauda","minot","cheri","incas","darla","vocab","larue","wyeth","meath","hosea","anjou","sacco","shana","sheri","yalta","lieut","druze","uriah","irena","issac","inigo","hulme","bruni","fides","lally","lyell","ozawa","traci","marne","negev","kenai","rivas","herat","jenks","croat","upham","gogol","pecos","caius","harte","nihon","hetty","allyn","leann","bibby","timur","urals","tokio","cavan","aesop","irani","reims","pepys","berra","lorca","arlen","boyne","tryon","pater","essie","illus","nevin","delos","louth","sivan","gouda","audra","plath","doric","jerez","marat","islay","decca","hoffa","bayes","bains","haney","dench","niven","sayer","selim","conwy","rasta","tycho","elvin","lanny","thanh","maxie","nikko","cobol","holst","leven","akita","chaco","damme","shias","galle","sulla","mingo","havel","kenna","azeri","nyssa","ewell","mejia","hazen","azusa","canis","hondo","croce","evian","lauri","tyree","seitz","horta","cusco","heber","peale","izmir","minto","anhui","tosca","alloa","sayre","emacs","lawes","hamel","amory","capua","letts","amboy","reyna","ammon","melba","golgi","hooke","uther","amway","dagon","pyotr","sikes","hogue","dayan","gorky","krupp","pabst","erbil","bjork","tigre","benjy","evita","lurie","sidon","aqaba","seale","roark","lyles","arron","cuzco","ahern","nimoy","stine","gluck","falun","zweig","medan","lidia","sumer","icahn","benue","myrna","isiah","helle","jaina","roxie","danby","deena","perak","circe","velez","athol","mitzi","cohan","klimt","adela","punic","hubei","basie","yazoo","taber","rolla","abell","ingle","vanna","posen","rayne","omagh","denys","ganda","accel","elkin","laure","albin","maida","janna","nanak","daren","citra","icbms","gratz","toefl","afton","peron","pavia","fundy","thoth","zulus","aswan","herne","grote","caryl","colum","marci","pepin","burks","minho","arvin","pella","sunda","ceuta","arabi","edina","ionia","limon","kursk","dacia","breda","claud","nephi","clwyd","basle","islip","meigs","agron","goldy","tynan","zohar","parsi","weems","ophir","gantt","datuk","cowes","bexar","sealy","rilke","haman","magog","kirov","luann","cantu","soong","jinan","spect","thera","nahum","elroy","landa","copts","bohol","priam","altai","weare","ramey","amado","maroc","rabia","karyn","harpo","sigel","equus","chana","boyes","mamet","corry","turku","shedd","herzl","beals","nazca","aspca","shoah","mitty","golda","wogan","wendi","ostia","caddo","showa","esher","poona","troon","adana","boult","canby","bogor","toney","coram","belen","shula","lippi","corea","kress","samos","bache","ossie","awacs","ajmer","saadi","maire","enola","nadph","isola","gotha","innis","lytle","ulmer","gazza","kaaba","sufis","engin","fabre","rhein","talos","oromo","cluny","glace","manti","chama","melia","bourg","suppl","rajab","berle","tamra","vilma","taney","varro","alsop","latta","marfa","turki","edsel","reith","jamar","loran","tovey","sapir","naxos","lorre","gansu","panza","amana","quorn","afaik","manis","heyer","uluru","soper","otway","suzan","guage","vitus","loman","noyce","douro","ulsan","balch","tasso","minny","penna","vilna","freon","beira","davin","bethe","carib","praha","lilia","blois","vilas","ilene","rhona","contr","ramah","bogue","lorie","brule","norge","troup","grieg","eilat","beggs","arius","amery","kempe","jubal","nyack","norco","tyner","magoo","lendl","jinny","loewe","peary","larne","takao","luria","saida","pusan","modoc","prinz","niobe","indic","jilin","baber","hemet","simla","wotan","prato","dyfed","staci","nampa","kedah","aalto","korda","delco","houma","goren","avoca","arica","nyman","kasai","caird","picea","bryon","cinna","casca","emden","speke","behan","anzio","mayra","ursus","swati","murdo","tammi","nsaid","honan","jerri","mosca","archy","dacca","matsu","suomi","ponca","dione","tisha","hythe","chron","vitis","sango","polit","medes","daman","muncy","tonia","otley","rudge","tonys","rigel","heide","sarum","dania","chios","arion","altus","ashur","olean","lonny","tesol","woden","corin","wirtz","eiger","orfeo","frink","tharp","gorey","donat","spork","akiva","rubik","pusey","litho","udine","edens","agric","salta","toler","upson","welty","stroh","lassa","zelig","hadar","joppa","lakin","jarry","barco","thess","felis","safar","yaqui","baath","creon","siler","kuban","falla","ailey","mable","greve","flatt","synge","rnase","lippe","hakka","turco","gosse","fylde","javan","ellyn","anoka","barto","asoka","nantz","barbe","rsfsr","tagus","keble","ukiah","whitt","houck","venda","hubli","goole","kerch","lampe","milam","tartu","nerva","izaak","cleon","moyle","baume","suwon","exton","pskov","ector","delly","corot","bessy","elwin","aeron","nevil","injun","panay","elrod","jinja","avoir","sidra","imlay","muzak","pemba","bajan","kojak","swazi","akkad","sophy","hibbs","tomsk","knuth","arnot","pugin","amaru","konya","poway","alyce","bicol","gowen","ouray","nasik","algol","hench","soane","hutto","depew","dagan","chari","carmi","fiume","galba","sedna","shema","buber","iowan","nason","gazan","uygur","lavon","salmo","ismay","araby","soult","rurik","dobro","aland","amoco","coosa","wingo","faldo","thant","lecce","paxil","kadar","cuneo","beria","orval","comdr","salop","debye","tirol","fulda","lynam","tobit","cetus","pieta","elian","faxon","hasse","jeeze","crapo","satie","maceo","ivins","bemba","chita","paros","ligon","spohr","durex","caney","cupar","levan","laski","equiv","keven","therm","fowey","deana","piqua","morea","jamel","eprom","cason","wasco","cobby","nimes","nayar","noemi","ayden","vonda","pamir","redis","pakis","trias","zante","bizet","papen","tarim","oriya","nisan","sotho","elora","bayle","sarto","ladin","iblis","trion","vadis","aisne","efren","balkh","pharr","galla","weser","aleut","berar","roget","bulan","sakti","emlyn","lahti","menno","saami","babur","moros","brahe","phebe","frigg","bruch","lajos","taino","horeb","colet","dogon","mazie","fyffe","paden","kamay","timbo","coorg","zonda","wever","ahwaz","adige","avion","tatra","kazak","josue","contd","drood","tanta","texel","axton","luana","pyatt","jesup","reger","rydal","marva","hyrum","amasa","mosel","gijon","gorki","melos","hoxha","lully","vidor","tiree","cauca","adena","lycia","hecla","arley","hoxie","unami","lelia","losey","egham","clute","kalat","espoo","banka","ralls","copan","annam","hatty","baggs","assur","khufu","comus","stuka","chian","douay","ensor","altro","nexis","biola","luray","secor","urich","crary","evora","pinon","mcbee","banat","monck","crees","hymie","clune","ulmus","vidar","gigli","wolof","narva","zomba","slapp","mayon","gwinn","burna","tarka","eifel","orcus","douai","conda","mokpo","akela","osric","boole","oisin","acoma","byars","enlil","remer","commo","bovey","ocaml","ocoee","boyds","hever","cheka","cipro","kihei","belem","musil","regin","tunku","froid","samit","spahn","chere","rutan","guion","zions","distr","broca","eutaw","joice","ulman","trego","ferne","emmen","oryza","amite","mimas","kanak","khiva","amati","twila","hoopa","tisza","doorn","kuril","steff","wundt","clubb","mujib","pyrus","alnus","bercy","dayak","elida","avera","visby","selle","fagus","larus","fante","avena","gause","huddy","instr","okies","betti","gorin","byatt","goree","skell","pylos","issus","motus","arona","nyasa","kieth","hejaz","nurmi","balbo","goudy","kohen","bybee","alang","xingu","saiva","lacon","owego","enloe","oruro","sodus","nyaya","tomah","boley","forli","purex","sumba","ixion","szell","hoven","pisan","urmia","sanka","rasht","dnase","bretz","fanti","solti","afric","tacna","ugric","kovar","obert","venlo","nerfs","wixom","redon","iding","pelee","laozi","sakha","monel","tsuga","monon","basco","kanab","treas","laius","hyden","babis","atoka","bebel","udell","qajar","aptos","harar","felda","judie","ronco","crecy","oneal","ampex","wayan","lexan","toone","henze","patin","acuff","ilion","cuero","frayn","caria","aledo","sivas","capet","toyah","bornu","upolu","kansa","morus","lepus","nepos","jedda","freyr","occam","rubia","drano","dulac","meers","thieu","nolde","nomex","pasto","canad","zenda","terni","camby","donau","capek","capac","igbos","carse","yakut","taxus","aldol","turfs","camos","carby","frays","pommy","molts","inker","batta","jassy","dhows","segre","sessa","yreka","ichor","carrs","puggy","ardea","suras","adell","booky","alief","buffa","berio","menes","neese","pions","leers","radom","pasch","hylas","scran","thebe","agood","ekron","orals","babas","pinas","coved","pappi","cruft","pross","mulga","spacy","rotis","gofer","shako","barny","vitex","gamow","jotun","elyot","fames","drupe","tiros","bines","ceria","addle","badin","sipes","fores","duple","lihue","whets","dolin","taine","soldo","leota","tilia","tarns","bonks","fecit","nixes","riyal","waxen","chilo","ndola","volos","karaj","grans","roosa","anzus","parky","maloy","nalla","erath","namer","wando","knowe","plasm","aquae","marle","enoki","alvah","indri","potch","iceni","kofta","balas","cants","stows","lunes","jives","norns","datto","ladon","eurus","tabes","letha","juked","nabob","gluey","sitta","elvan","ovine","tefft","muhly","cimon","seato","menge","nacre","laxer","uveal","monos","dhobi","incus","desha","doxie","looby","purus","ponga","yonks","dagda","cuing","turps","dagga","mumsy","crans","siree","muggs","axels","kovno","lodes","osseo","kibbe","nopal","bolos","swang","leola","ceram","simas","datos","sudsy","anyon","dynes","erato","japes","arlin","molls","dozes","rumex","bania","keijo","ritts","culms","belus","ramal","mexia","cutey","redan","scrat","mosso","cains","saxes","onaga","fogey","witan","cinda","linum","hilum","velum","sevin","gooks","jills","auber","fusty","benge","oxime","dyess","sames","micks","acnes","solen","drees","jinni","narre","plier","fauns","utile","piave","poesy","gatun","mavin","beedi","redes","viols","flays","fugal","shewn","adger","felty","toran","vivat","blahs","pombe","tawas","shive","cutis","murid","jugal","pooed","yurok","gompa","junes","duero","nubby","buran","bumbo","beath","relit","kassa","teide","levit","quoad","romas","lecky","gomel","belva","xeric","bides","pates","blowy","herms","dibbs","podgy","stirk","panax","denes","stria","avars","annal","ailed","butoh","talma","rison","duffs","saids","stipa","ileal","marka","pewee","monas","swink","cobia","foody","baccy","loden","skive","ruing","mynah","cando","quoin","bawls","thill","icily","shaya","cirri","chary","maund","assai","warda","aitch","dolci","liers","unfed","strew","scena","yquem","amlin","burse","appal","finzi","tamal","fifes","scopa","knish","middy","kicky","arbil","aarau","dinge","nites","melik","aneta","subah","virge","patas","rudie","clefs","germy","kitwe","gluts","buteo","barer","liard","makah","duppy","mohel","kvass","jutes","venge","snarf","suber","mopes","hoagy","iller","loams","rawer","velva","raths","plotz","glady","serin","typha","koans","diols","ogive","bunin","gappy","reval","mezze","bason","lated","poled","pavin","yipes","hurra","wadis","picus","myall","abets","genic","ludic","spean","bikie","stumm","kinta","lurex","ramie","bungy","shope","glees","casar","lisps","gummo","pseud","aalst","palay","kurus","teals","adays","sumps","dorsa","sordo","lavra","mimsy","katas","kesar","conto","pikas","skuas","tapis","flogs","navvy","justs","deare","pinny","zocor","nguni","etzel","twisp","droog","telic","nonny","eyres","daven","nomes","chazy","siles","burls","mayst","agana","dnepr","spaak","zeppo","reorg","ackee","ileus","varan","rotch","papes","bodge","lents","hived","jurat","rammy","wefts","shool","rentz","hayti","fundi","aldie","mitis","deneb","fluky","palmy","calix","miwok","astir","turon","misti","siris","gedda","noxon","latah","mayos","addio","ramer","kylin","bayed","miffy","ronal","heder","roved","kudus","ephod","goans","sough","katti","vanir","tendu","mojos","funks","zeist","noser","khoja","ippon","oared","babul","barky","tyros","pujas","jehad","felly","dooly","attis","nevel","calpe","regar","calfs","renga","koker","quern","brans","adown","salal","salmi","layby","ottos","scute","roust","ither","pippy","momus","dufus","mekka","bevvy","dites","lobar","coxed","fazes","joyed","bedel","ameba","pilau","blatz","coati","kayle","amirs","dhole","kamas","quirt","usque","makos","opsin","lemhi","fauve","lahar","corer","bacco","worts","mussy","valis","balts","boors","daube","elcho","albia","boded","bungs","felch","zenia","talpa","tufty","teras","inapt","gilds","odets","ngoni","neuss","raggy","chocs","barfs","lyres","skuld","yampa","laoag","galva","bings","sarre","swage","merks","geber","lunda","fucus","malis","rebid","tacho","bombo","civvy","boffo","palas","balky","lusby","priss","huaca","rhody","pilch","benne","waspy","keens","moner","gelly","hongi","shaef","askey","koori","dumka","bolar","tazza","atopy","chics","tchad","winos","jambu","sudra","bulgy","gibes","rales","burgs","gazal","bonce","kivas","botas","fusil","rutin","anura","ranee","gaddi","wicky","cenis","tolar","merel","smout","aegir","geest","galah","sauls","devol","maros","tooms","kemah","nappe","egads","poule","agone","cayes","sparr","noria","bajra","abase","talar","rugae","hyrax","ronay","filmi","veges","ablow","halva","vaped","penza","moras","ogham","firer","omers","cosey","pingo","bahut","slogs","scudi","samen","maims","nyala","cotte","trued","kabar","daubs","cloze","jowar","reify","iliff","thete","eggar","bundu","sanko","mesto","numen","sawer","clast","indre","yipee","makua","subby","ammos","dills","nairu","wymer","merna","parer","tekoa","iroko","wilda","skald","dolma","grego","anole","ozeki","topes","styli","oaten","primp","evite","smoko","troia","tilth","elgon","peery","pronk","dribs","rosti","lader","wolly","zappy","cycad","gerbe","ludes","bifid","ilian","brame","naggy","cotts","niwot","tyche","arhat","virga","hazes","tocks","cheju","olton","moapa","akaba","gilby","hypos","yulee","cager","palco","osier","nuers","hyson","quoll","redds","wenge","rubby","lubec","cymes","scuzz","mazon","rexes","shoos","gober","rotes","tieck","vises","mense","anted","horsa","apses","avgas","reran","wecht","bragi","boyos","kippa","boomy","dados","kales","mboya","swarf","brume","icers","lehar","jagir","arepa","hosen","wheen","holms","vaasa","circs","fasci","blini","uxmal","godet","glads","flans","romes","balko","maidu","motts","mures","darzi","tronc","bortz","sicks","guyed","boody","tonus","petti","vaduz","guana","rejig","alist","ghast","kopje","prate","piura","tenue","cozen","smolt","nelda","aksum","oakum","hamal","katar","nabis","tsuba","meses","saury","skort","poori","pongs","kalis","hawed","sties","wyles","patte","taler","poods","unsay","resid","quoit","gades","shoed","adman","nisse","aldan","tanky","gobbo","micas","onley","korat","bisto","cames","ascus","hydes","hoper","corno","waxer","zelma","eagar","lulus","churl","alcor","yuppy","estro","mizar","rends","rutty","amice","rusks","aquas","mikva","piute","roady","varix","theol","dille","botty","coxes","musks","conky","besom","harim","ihram","genom","garbe","pling","mbira","sumas","abord","arrah","octyl","gadis","tabun","garbs","cecal","codas","onces","onega","coset","talls","plica","ofter","kyats","recti","sruti","risus","mimir","gater","potto","zambo","poort","sions","mimeo","tulia","veter","nemea","nelis","tepic","sorex","pargo","orate","merak","manuf","obion","shivs","slive","letup","anele","lowed","hevea","amnio","kedge","porny","mesne","bocks","herse","deann","coopt","pogge","yonne","herma","envoi","irbid","aulas","lapps","grahn","blabs","ashed","borak","pilus","gondi","zarqa","yippy","foehn","chimo","woofs","regna","molas","lukan","mabie","valmy","fusee","clomp","triac","steil","scops","scrag","reata","yupik","rushy","rheas","reist","ictus","kanas","helis","gleek","gants","hasid","grock","drear","yowie","hoggs","rills","switz","scudo","chapt","gurry","koror","phoca","loped","milko","puris","milpa","wasta","cuman","thurl","veery","hecks","bravi","pryse","winey","tenia","lenni","koloa","theed","krems","ogles","loofa","diann","bakst","cetyl","dight","ngaio","drays","aviso","jehol","noris","septs","lotty","marse","limba","miggs","geats","dvina","lehua","musth","bachs","cimex","essig","yuchi","stope","kench","couth","adzes","neeld","debus","dukas","fitly","cesta","gambo","sedes","tuque","hings","seney","hooty","quipu","daggy","cumae","riata","jowly","sysop","tasse","demob","typic","bouse","ouzel","oscan","faena","theca","conks","galop","acers","neral","fayum","cakra","matza","limed","cowal","cebus","spics","xylan","vomer","rorts","copen","elute","hulen","covel","shier","jidda","asama","stopt","stoss","trone","taegu","snugs","sloes","perve","tarty","lamby","ictal","lowan","cegep","nasca","lairy","hucks","monee","talco","lenis","tappa","tacan","laris","merse","doyon","segno","parch","dulse","sexto","hexyl","poncy","niter","barde","leeco","genal","roods","rotan","roves","mahua","jarls","salps","imbed","choko","girds","brail","lipan","unpin","duked","potes","balta","artex","blebs","mucor","bhoot","sherd","rhomb","kiron","limas","luces","ovett","litas","socko","wynns","rorie","tical","lears","hopis","cowry","ephah","coria","roans","milds","latke","quate","riner","meris","vitta","honer","vadas","verda","stets","prigs","napes","meths","wises","fakey","sloka","laigh","cutes","mells","kalif","palls","yakka","pahoa","shott","mysia","hinny","alula","nohow","bivvy","riced","daffs","pinsk","lenti","cozad","rumbo","gutty","wanly","nalas","hbase","snoek","tavel","chams","stede","petto","ruths","spume","cuber","socle","embar","milit","grece","trues","margs","sakta","sarky","winna","zyban","noels","boxen","luffa","poohs","frate","arbon","roils","terma","boogy","gunky","reyno","goral","heare","caple","smore","laves","vlach","donas","alary","manat","goffs","ceili","amate","botte","keres","razes","njord","linch","gigot","gramp","alane","chimu","cadge","sutor","biers","hodja","merom","wetly","doras","melva","goony","bobak","sonde","brugh","dicot","bozen","numis","piked","chape","kopek","medii","preop","shans","parrs","haith","chais","libia","simar","fouke","sharn","myton","plack","chich","warks","coxae","phyfe","prims","lipin","nards","jambe","jumna","mozes","soken","neele","cycas","pelon","artel","walis","eglon","kacha","ukase","adits","mamou","sorer","palet","capas","coppy","chyle","basto","roven","porty","bolls","horae","bialy","vrouw","prill","sindi","treck","topoi","tinks","faqir","pryer","neals","cukes","neman","curst","masan","stens","tofte","lemna","flics","howel","wacks","lepke","dobra","vaunt","agita","shews","faddy","deles","orbed","glume","sural","runty","bonza","daric","nonet","risco","ingan","coper","boito","mairs","yuman","popsy","rhumb","koban","kufic","trons","coden","gigue","erics","kheda","marcs","inkle","bosky","vegie","iowas","talak","linos","elver","meril","vinos","lades","hebes","mease","flota","morat","rawly","demic","naias","danio","hemin","foram","ishim","namas","minae","lebec","hooly","krans","buras","dogue","cists","roset","quais","chare","zukor","titis","pated","podia","choom","naafi","kines","frati","lerna","donar","zoner","chark","clonk","gwine","sophi","awing","alsea","kinde","vills","lepra","uncap","bunya","epact","golpe","lidos","whirs","purin","shunk","towny","bitts","lolls","camis","sangs","idola","seron","gadge","muter","kenly","gaspe","gumps","jibed","pekan","segni","hawse","eisel","zendo","carns","elvia","swith","gnupg","sarod","strid","duros","midis","speir","mopsy","roary","oujda","feare","buffo","azole","biros","duroy","imide","vodun","wingy","trapt","speel","stept","airth","slank","cense","pipal","muser","nogal","doubs","antiq","smarm","prent","stook","whump","sozin","caeca","calmy","surra","boong","smily","twite","deedy","dalis","chank","gaged","siple","styes","serms","thigs","ghaut","elint","stagy","prows","irbil","ceder","yugas","denio","tubac","tamin","pards","rille","drava","clads","rugal","jived","waban","zineb","gumma","penni","troad","baith","bolds","sumos","rusin","arsis","clops","ureas","outgo","incog","jaggy","bocci","chyme","felid","retie","tutty","musos","tofts","getgo","aures","stear","punji","erven","sawah","gimel","fusel","agila","baric","klans","yabby","amens","spivs","yogin","sodic","pomps","addax","indol","peles","reave","elate","askja","chuse","stael","doffs","sunol","hided","bigha","hosey","cines","faros","poney","avens","laths","ghyll","jabot","genua","ogdon","updos","spart","ruche","sopor","aglet","supai","cryst","perdy","kreep","ozona","aweek","kapaa","temne","haled","garum","kansu","swail","warta","gadus","neeps","naris","naras","borup","tamps","unhip","lazed","murre","skirl","balds","hexer","lotze","mouch","plash","hooka","oding","verst","oping","acron","marvy","zupan","ratch","shoon","commy","fremd","peens","withs","cleek","decad","kamis","pikul","zooid","daris","alfas","najdi","starn","ikons","gonds","vacua","scows","kenaf","fungo","deale","doddy","lythe","metho","biffs","gelid","wains","drest","grese","whelm","sirup","elain","ontic","rayas","mongs","oread","perca","gogos","drats","narks","helot","hayer","pulex","bardy","narky","vinal","minoa","lurgy","bakra","bouge","vares","tumid","tikis","knops","murra","azoth","gibus","eyers","doree","gismo","kants","drusy","maben","lusus","halma","tarok","vends","mirvs","boree","pilum","hault","palea","kylix","tawse","fondu","hamba","haint","jhala","penes","gouts","bigos","belga","nodus","rebec","arrey","hapax","cauld","yeard","kores","sheel","salpa","notus","muntu","abler","seans","brusa","uhlan","kangs","stola","navar","emmas","marid","poilu","tweel","bonze","woofy","lulea","blent","teers","viler","steek","sakis","ceric","tokaj","lajas","artas","anona","sewin","gatha","somas","peetz","goaty","lefse","thack","nunda","ranas","latty","maise","ossia","schul","demes","knive","asyut","dirts","invar","nopes","kaons","forky","monal","nomas","noter","trows","banty","fesse","mengs","talca","beths","tiges","onawa","loges","dropt","gemmy","teays","animi","rowel","nicad","iotas","snots","onlay","pocks","putto","coifs","asdic","ramee","imino","fanes","apure","washo","pulmo","fecht","yowls","votaw","shiah","purls","culti","sapan","apert","hared","gager","reges","gleba","douds","niton","gleed","pengo","flocs","rusyn","sophs","ratas","laten","ovolo","stewy","sengi","emule","denom","boart","ruman","laffs","giris","wootz","izmit","nocks","fordo","proem","edite","bajau","lunts","umiak","lotic","agram","vicco","takas","yourn","apian","dalet","wisla","fouth","sanes","pacos","poult","yucks","yulan","estop","laxly","limen","satem","ratel","fetta","altha","hable","porks","qiana","azido","arpin","laton","morns","pilis","throe","fitte","snogs","fisty","redos","wodge","cymry","onida","troys","hypha","botos","kungs","sorbs","toyon","mincy","hogen","skees","volva","lunik","maroa","luaus","rudas","vevay","moste","parki","phots","clems","pends","gobos","prees","usnea","serer","zamia","hully","fomes","lumme","terce","traer","vails","loups","arils","whity","trixy","bodle","ranis","yuans","crays","puker","gulph","myoma","vasty","jamul","ribby","hadal","scurf","sculp","ormer","oppos","ginsu","touse","kited","iring","heben","blash","iambs","ayahs","gamme","squiz","ottar","axman","unsex","gnarl","genro","lapaz","volin","limax","critz","gosht","beamy","jobes","gelee","bluet","rolfs","baals","bomas","samis","ursae","barye","thens","stoep","swots","trogs","spile","denbo","skelp","wifed","kerne","riped","spaza","filum","silen","nomic","tenes","sloyd","lymes","frize","dashy","dormy","busks","aroid","tided","orlon","thegn","cutup","tavas","padri","dobes","rived","libau","picas","hajis","denar","utahn","uncus","ganev","houri","pooks","equid","cripe","farer","julys","tamis","zooks","calks","cadie","grots","kolos","viver","bevor","knurl","doser","yenta","centu","fiere","gaper","prier","shads","tebet","seral","faugh","plews","thoro","toked","tanas","donie","ibert","termo","vizir","serow","meins","benis","pawls","hongs","haler","salep","mamey","peggs","redub","zouks","aneth","croci","stere","hakes","butsu","filar","maneh","bovid","cabas","lonna","alate","leupp","javas","mangs","fango","appui","croze","mahto","cruck","orczy","hihat","pones","tatou","itala","polks","vulgo","duala","vinas","widor","antra","fayer","riant","doats","samel","amole","ullin","comdt","minco","ormuz","abaci","intal","crout","heugh","parca","laree","giros","leats","axson","fusus","impis","inula","epode","fuero","whick","shawm","nutsy","obiit","durra","mooed","guids","albas","machs","helve","avows","clios","finos","wanty","tined","whits","vatic","favel","wooer","logoi","ixora","pesty","abune","craws","duson","rumpy","laund","gippy","toits","orgue","ledum","loiza","bavin","keeks","bidis","aspis","depue","notum","hokes","nival","tuart","arjay","noggs","dooks","bahts","pirls","kecks","reate","dangs","oboli","wrang","motty","kiter","stonk","feyer","mfume","padas","gayly","pipet","hemal","pecky","butea","scrod","drack","runza","slemp","birse","kadis","xebec","edmon","tecta","aport","mered","forby","puces","enami","cacus","soras","zanza","buchu","tabus","mewed","refix","vizor","crura","eries","kinos","brens","wakas","kapas","basan","tegus","husum","tabid","infin","glams","norks","labra","herem","sprag","orach","datel","pareo","naper","adowa","upsee","wrapt","wedgy","hoick","amias","whins","aulic","conns","rhame","nabla","houts","troja","surfy","evart","lisco","pilea","perai","buret","almah","alecs","fixup","sulfo","glugs","demit","ajuga","urman","kakas","metic","mosts","icier","jeddo","naled","naans","hemen","arlee","hiera","arrau","prexy","sizar","rekey","desse","yobbo","gnarr","yonis","grogs","pavis","rudds","eulas","lyses","agrin","icard","hugli","cursi","moops","shufu","remen","maqui","twirp","sored","agria","anora","toper","liney","potoo","flams","keota","meeds","kokum","whoof","linty","kelps","qanat","waler","shaly","rooky","chewa","stive","poons","bawds","synop","exurb","hazer","livor","wilis","relet","saite","motza","triol","uncia","apish","kunas","poufs","cayey","jujus","dowds","loewi","darga","mooli","ambry","fuzed","sooks","slews","chiel","tamms","mashy","abrin","lacer","curer","tacet","toter","horsy","riels","knout","unfix","sigla","imler","coxal","gluer","inion","dogie","yalow","acini","crine","ruffe","cahow","tophi","sayon","yawls","jells","punga","algor","bioko","larky","nerka","blees","crapy","baken","bimah","farse","limpa","spays","lemel","unjam","abuna","unman","curet","tules","arhus","solfa","ujiji","filos","stupe","eleva","obols","tinct","slier","racon","cives","morae","ryals","puton","eddic","drave","parve","jural","flump","neola","admen","solah","bield","kahal","tussy","musci","sonce","fjeld","thida","alsen","imper","mirex","runed","knoke","rindy","shuls","akans","razee","coyer","ulpan","katis","arawn","argal","atomy","rumal","fults","covin","cubeb","hosel","okean","pydna","flaks","agami","mimer","piasa","mingy","ririe","endue","oribi","kolas","terne","serac","cooey","glary","gabbs","scaff","bytom","neist","diker","sarks","shoat","dekes","coypu","tiona","ruana","hizen","javel","coomb","girts","lards","farcy","anile","tacts","murks","sarus","vasal","sinds","barfy","mezes","fress","medon","toras","mysid","orlop","pipis","medit","busra","mimus","gheen","oracy","cogon","paeon","tippo","nooky","dekko","mokes","ettin","milty","sasin","ambia","soots","mazed","zunis","miaou","blida","semes","potin","compt","octan","strow","friml","grees","yauco","vedda","quean","jodel","drent","tygon","recks","aulos","bunia","disci","yente","lauan","koppa","acock","sixte","intil","scatt","diked","fayal","skags","decos","bidon","proso","colza","dunam","kotah","rigol","onium","kusch","ieper","dadas","poddy","moble","culet","nammu","odeum","torse","korai","sered","rasse","duett","pyran","roneo","schiz","agoge","looey","tolas","azoic","dungs","exeat","hoons","ahigh","jeton","atony","jewed","sithe","heriz","wolve","borts","tusky","ridgy","kosse","gombo","calio","knuts","potsy","norna","curdy","tutee","acrux","broos","jefes","kiers","hokan","dagos","merca","hemes","unbar","flymo","jilts","tores","elemi","olein","lezzy","dusks","tevet","direr","prink","doole","entia","lints","brank","sapor","lilts","blubs","raser","oking","larum","kouts","skimo","burds","yolky","ramet","cadee","arval","oohed","oinks","frena","hillo","wadge","varve","kunia","tuath","orick","apsis","taros","bancs","dulia","coamo","indef","winns","harco","gites","kazis","qadis","dures","qeshm","zanja","viers","gawks","vulns","afars","pirog","lazzo","bazoo","samek","hulas","babee","luter","ollas","cajan","askov","butes","trigs","quena","tatry","haoma","ceros","watha","skite","ricey","melic","menam","fillo","haily","raggs","kulan","pomes","kains","hoise","orosi","darns","timps","chout","tardo","neats","defog","belah","rimed","indue","prosy","vigia","jolls","dahls","nadas","enure","thrip","shtum","vells","hokku","leets","speal","yawed","leoti","sapid","yermo","omena","sabji","sowle","clach","padus","kinin","lazes","emong","sluff","teleg","kamik","pacas","nexts","heeze","dunch","hafts","canea","talea","abash","quair","surds","oflag","scray","pynes","terga","airer","cepes","wilga","argol","succi","temes","lysin","gleis","orgas","basts","galut","educe","aynor","prase","theek","manty","sadza","deked","volti","tains","goosy","yales"]}},"dictionary_extra":{"5":""}};
+
+/* ════════════════════════════════════════════════════════════════════
+   Wordplay — English word game logic
+   Expects DATA from corpus.js (or const DATA inlined in the standalone
+   build). No dependencies, no build step.
+   ════════════════════════════════════════════════════════════════════ */
+"use strict";
+/* ════════════════════════════════════════════════════════════════════
+   Wordplay — English word game
+   Data: frequency-screened and curated SCOWL English words; see Help > Credits
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ---------- 1. word data (injected at build time) ---------- */
+
+const META = DATA.meta;
+const POOLS = DATA.words;                 // {"4":{"easy":[…],…}, …}
+const EXTRA = DATA.dictionary_extra || {}; // extra guessable words per length
+const LENGTHS = Object.keys(POOLS).map(Number).sort((a,b)=>a-b);
+const TIERS = ["easy","medium","hard","lm","impossible"];
+
+const WORD_LEN = 5;
+const BOARD_COUNT = 4;
+/* ---------- 2. English letters and keyboard ---------- */
+const KB_ROWS = [
+  ["q","w","e","r","t","y","u","i","o","p"],
+  ["a","s","d","f","g","h","j","k","l"],
+  ["z","x","c","v","b","n","m"],
+];
+const KEYS = KB_ROWS.flat();
+const norm = (s) => String(s).toLowerCase();
+function toTiles(word){ return norm(word).split(""); }
+const isLetter = (ch) => /^[a-z]$/.test(ch);
+
+/* ---------- 3. tiny helpers ---------- */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+let MEM = {};                                   // storage fallback
+function store(key, val){
+  try{
+    if (val === undefined) return JSON.parse(localStorage.getItem("fourwordgame:"+key) || "null");
+    localStorage.setItem("fourwordgame:"+key, JSON.stringify(val));
+  }catch(e){ return val === undefined ? (MEM[key] ?? null) : (MEM[key] = val); }
+}
+function hashStr(str){
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const todayKey = () => {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+};
+const puzzleNo = () => Math.floor((Date.now() - new Date(2026,0,1).getTime()) / 864e5) + 1;
+
+/* ---------- 4. English interface text ---------- */
+const I18N = {
+  en: {
+    title:"WORDPLAY", subtitle:"FOUR WORDS · NINE GUESSES",
+    easy:"Easy", medium:"Medium", hard:"Hard", lm:"LM", impossible:"Impossible",
+    daily:"Daily", practice:"Practice",
+    hintDaily:"Everyone gets the same four words", hintPractice:"Endless practice",
+    hintDone:"Today's puzzle is finished — switch to Practice for another round",
+    howToPlay:"How to play",
+    rulesIntro:"Guess the four hidden English words in nine tries. Each guess must be a valid five-letter word. One keyboard is shared across all four boards.",
+    ruleCorrect:"Burgundy: the letter is correct and in the right place.",
+    rulePresent:"Rose: the letter is in the word, but in a different place.",
+    ruleAbsent:"Gray: the letter is not in the word.",
+    ruleRepeat:"Repeated letters are scored one at a time.",
+    tierExplain:"The five-letter list is split into Easy, Medium, Hard, and Impossible tiers depending on frequency. LM, which stands for learner's mode, draws its answers from the standard Easy, Medium and Hard words combined.",
+    stats:"Statistics", played:"played", winrate:"win rate", streak:"streak", maxstreak:"best streak",
+    distTitle:"Guess distribution", newGame:"New game", settings:"Settings",
+    setTheme:"Theme", dark:"Dark", light:"Light",
+    setStrict:"Check guesses against the dictionary",
+    strictNote:"When enabled, guesses must be in the built-in English word list. Turn it off to allow any letter combination.",
+    share:"Share", playAgain:"Play again", definition:"Dictionary",
+    won:"You got all four!", lost:"Better luck next time",
+    short:"Not enough letters", unknown:"Not in the dictionary", copied:"Copied ✓",
+    notEnough:"No words in this difficulty pool", words:"words", letters:"letters",
+    shareTitle:"Wordplay",
+    storyTitle:"Notes", storyIntro:"A private note saved only on this device.",
+    storyHeadingPh:"Title", storyBodyPh:"Write here",
+    storyCopy:"Copy", storyClear:"Clear", storyClearSure:"Clear these notes?",
+    storySaved:"Saved ✓", storyWords:"words", storyChars:"characters",
+    linksTitle:"Credits and links", aboutTitle:"About this version"
+  }
+};
+let LANG = "en";
+const t = (key) => I18N.en[key] || key;
+const TIER_LABEL = () => ({easy:t("easy"), medium:t("medium"), hard:t("hard"), lm:t("lm"), impossible:t("impossible")});
+
+/* ---------- 5. persisted settings ---------- */
+const DEFAULTS = { theme:"light", strict:true, tier:"easy", mode:"daily" };
+let cfg = Object.assign({}, DEFAULTS, store("cfg") || {});
+if (!TIERS.includes(cfg.tier)) cfg.tier = "easy";
+
+function saveCfg(){ store("cfg", cfg); }
+
+/* ---------- 6. game state ---------- */
+const MAX_GUESSES = 9;
+const S = { answers:[], answerTiles:[], solved:[false,false,false,false], guesses:[], current:[], status:"playing", busy:false, mode:"daily" };
+
+/* guess dictionary, built lazily */
+const DICT = {};
+function dictFor(len){
+  if (!DICT[len]){
+    const set = new Set();
+    TIERS.forEach(tr => (POOLS[len][tr] || []).forEach(w => set.add(w)));
+    (EXTRA[len] ? EXTRA[len].split(" ") : []).forEach(w => { if (w) set.add(w); });
+    DICT[len] = set;
+  }
+  return DICT[len];
+}
+function poolFor(len, tier){
+  const p = POOLS[len];
+  if (!p) return [];
+  if (tier === "lm") return (p.easy || []).concat(p.medium || [], p.hard || []);
+  return p[tier] || [];
+}
+
+/* ---------- 7. rendering: controls ---------- */
+function buildControls(){
+  const segTier = $("#segTier"), segMode = $("#segMode");
+  segTier.innerHTML = TIERS.map(tr => `<button data-tier="${tr}" aria-pressed="${tr===cfg.tier}">${TIER_LABEL()[tr]}</button>`).join("");
+  segMode.innerHTML = ["daily","practice"].map(m => `<button data-mode="${m}" aria-pressed="${m===cfg.mode}">${t(m)}</button>`).join("");
+
+  segTier.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; cfg.tier = b.dataset.tier; saveCfg(); refreshControls(); newGame(); };
+  segMode.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; cfg.mode = b.dataset.mode; saveCfg(); refreshControls(); newGame(); };
+}
+function refreshControls(){
+  $$("#segTier button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tier === cfg.tier));
+  $$("#segMode button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === cfg.mode));
+  const pool = poolFor(WORD_LEN, cfg.tier);
+  let hint = cfg.mode === "daily" ? t("hintDaily") : t("hintPractice");
+  if (!pool.length) hint = t("notEnough");
+  $("#hintline").textContent = hint + " · " + pool.length.toLocaleString("en-US") + " " + t("words") +
+    (cfg.mode === "daily" && dailyResult() ? " · " + t("hintDone") : "");
+}
+
+/* ---------- 8. rendering: board + keyboard ---------- */
+function buildBoard(){
+  const wrap = $("#boards");
+  wrap.innerHTML = "";
+  for (let b = 0; b < BOARD_COUNT; b++){
+    const board = document.createElement("div");
+    board.className = "board";
+    board.id = "board" + b;
+    board.setAttribute("role", "grid");
+    board.setAttribute("aria-label", "Word grid " + (b + 1));
+    const badge = document.createElement("span");
+    badge.className = "qbadge";
+    badge.textContent = "✓";
+    badge.setAttribute("aria-hidden", "true");
+    board.appendChild(badge);
+    for (let r = 0; r < MAX_GUESSES; r++){
+      const row = document.createElement("div");
+      row.className = "row";
+      row.dataset.row = r;
+      for (let c = 0; c < WORD_LEN; c++){
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        tile.dataset.col = c;
+        row.appendChild(tile);
+      }
+      board.appendChild(row);
+    }
+    wrap.appendChild(board);
+  }
+  sizeBoard();
+  sizeKeys();
+}
+
+/* Size every letter key to one fixed cell. The keyboard's width comes from
+   CSS (never from its content), so the widest row (10 keys) fills the board
+   and narrower rows centre themselves with equal side margins. The ⌫ / ENTER
+   action keys sit on the bottom row and are slightly larger via the .wide
+   rule — the bottom row stays narrower than the 10-key row, so it
+   centres itself too. */
+function sizeKeys(){
+  const kb = $("#keyboard");
+  if (!kb) return;
+  const pad = parseFloat(getComputedStyle(kb).paddingLeft) + parseFloat(getComputedStyle(kb).paddingRight);
+  const row = kb.querySelector(".krow");
+  let rowGap = 0;
+  if (row) {
+    const cs = getComputedStyle(row);
+    rowGap = parseFloat(cs.columnGap || cs.gap || cs.getPropertyValue("column-gap") || "0") || 0;
+  }
+  if (!rowGap) rowGap = window.innerWidth <= 860 ? 4 : 5;
+  const avail = Math.max(0, kb.clientWidth - pad);
+  const w = Math.floor((avail - 9 * rowGap) / 10);
+  /* no floor that would break the row: when the keyboard is too narrow for the
+     gap + a usable cell, let the cell shrink instead of overflowing the panel */
+  const kw = Math.max(12, Math.min(64, w));
+  document.documentElement.style.setProperty("--kw", kw + "px");
+  fitActionLabels();
+}
+
+/* Shrink the action-key labels until they fit their cells — kept small enough
+   to scale down on narrow screens (phones, landscape) */
+function fitActionLabels(){
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  $$("#keyboard .key.wide").forEach(k => {
+    const cellW = k.getBoundingClientRect().width - 4;
+    const base = parseFloat(getComputedStyle(k).fontSize);
+    const ls = parseFloat(getComputedStyle(k).letterSpacing) || 0;
+    let size = base, textW = Infinity;
+    ctx.font = `600 ${base}px system-ui, sans-serif`;
+    textW = ctx.measureText(k.textContent).width + (k.textContent.length - 1) * ls;
+    while (textW > cellW && size > 4) {
+      size = Math.max(4, size - 0.5);
+      ctx.font = `600 ${size}px system-ui, sans-serif`;
+      textW = ctx.measureText(k.textContent).width + (k.textContent.length - 1) * ls;
+    }
+    k.style.fontSize = size + "px";
+  });
+}
+
+/* Fit the board to the space actually available.
+   IMPORTANT: never measure `main` here. Its height is derived from the board,
+   so measuring it is circular — once the board overflows, main reports the
+   overflow and the board can never shrink again. Measure from the outer
+   containers instead (window, header, footer, keyboard panel), which are all
+   independent of the tile size. */
+function sizeBoard(){
+  /* Two passes: the first measurement happens before flexbox has settled
+     (main is a flex item whose height depends on the board), so measure,
+     apply, then measure again once the layout reflects the new tile size. */
+  for (let pass = 0; pass < 3; pass++) {
+    const settled = measureAndApplyTile();
+    if (settled) break;
+  }
+}
+
+/* returns true when the measured result is stable / good enough */
+function measureAndApplyTile(){
+  /* Gutters are deliberately tight so the squares can grow. Kept in sync with
+     the --gap token (3px on narrow screens, 4px above 860px). */
+  const gapPx  = window.innerWidth <= 860 ? 3 : 4;
+  const kb     = $("#keyboard");
+  const header = $("header");
+  const footer = $("footer");
+  const boardEl = $(".board");
+  const bcs = boardEl ? getComputedStyle(boardEl) : null;
+  const layout = $(".game-layout");
+  const lcs = layout ? getComputedStyle(layout) : null;
+
+  const boxPadX = bcs ? parseFloat(bcs.paddingLeft) * 2 + parseFloat(bcs.borderLeftWidth) * 2 : 26;
+  const boxPadY = bcs ? parseFloat(bcs.paddingTop) * 2 + parseFloat(bcs.borderTopWidth) * 2 : 26;
+  /* the row gap is the same token we budget for — never read it back from the
+     computed style, or the inline --gap set below feeds a stale value in */
+  const rowGap = gapPx;
+  const lblPadY = (lcs ? parseFloat(lcs.paddingTop) + parseFloat(lcs.paddingBottom) : 12)
+                + (lcs ? parseFloat(lcs.rowGap) || 0 : 0);
+  const lblPadX = (lcs ? parseFloat(lcs.paddingLeft) + parseFloat(lcs.paddingRight) : 32)
+                + (lcs ? parseFloat(lcs.columnGap) || 0 : 0);
+
+  /* horizontal budget: the play column's width, minus panel padding.
+     The board is capped by the keyboard's width too — above 860px the
+     keyboard panel is narrower than the column, and on phones the outer
+     padding eats into it. Ignoring that credits the board ~30px per tile
+     and the board then overflows its row. */
+  const mainBox = $("main");
+  const availW  = mainBox ? mainBox.clientWidth - 4 : (layout ? layout.clientWidth : window.innerWidth) - 4;
+
+  /* Is the keyboard on its own row below the board, or beside it?
+     Test it HORIZONTALLY: side by side means the keyboard starts to the
+     right of the board's column. (A vertical test needs a threshold in
+     pixels of chrome, and that threshold silently broke landscape once the
+     controls row was compacted to 32px.) */
+  const mainEl0 = $("main");
+  const kbRect0 = kb ? kb.getBoundingClientRect() : null;
+  const mainRect0 = mainEl0 ? mainEl0.getBoundingClientRect() : null;
+  const stacked = !kb || !kbRect0 || !mainRect0
+    ? true
+    : kbRect0.left < mainRect0.right - 2;
+  let availH;
+  if (!stacked) {
+    /* Side by side (landscape / wide desktop): the board sits in a grid row
+       of minmax(0,1fr), so main's height is DEFINITE here — it cannot grow
+       to fit an oversized board, which is what made measuring main circular
+       on phones. Still clamp with the arithmetic budget as a belt-and-braces
+       guard, and ignore main if it somehow collapsed. */
+    const arithmetic = window.innerHeight
+           - (header ? header.offsetHeight : 0)
+           - (footer ? footer.offsetHeight : 0)
+           - lblPadY - boxPadY;
+    const mh = mainEl0 ? mainEl0.clientHeight : 0;
+    availH = mh > 40 ? Math.min(mh - boxPadY - 8, arithmetic) : arithmetic;
+  } else {
+    /* stacked: the board gets what the keyboard leaves behind.
+       The keyboard's height must be read AFTER it has been laid out —
+       at first paint it can report 0, which would let the board size
+       itself to the whole screen. Re-measure once if it looks unset. */
+    let kbH = kb ? Math.max(kb.offsetHeight, kb.scrollHeight) : 0;
+    if (kbH < 60) {
+      /* force a layout pass and read again */
+      void (kb && kb.getBoundingClientRect().height);
+      kbH = kb ? Math.max(kb.offsetHeight, kb.scrollHeight) : 0;
+    }
+    /* Derive the room for the board from live geometry where possible:
+       main's top down to the keyboard's top is exactly the space the board
+       may occupy. Fall back to arithmetic if those boxes are not laid out. */
+    const mainEl = $("main");
+    const kbTopNow = kb ? kb.getBoundingClientRect().top : 0;
+    const mainTopNow = mainEl ? mainEl.getBoundingClientRect().top : 0;
+    const measured = kbTopNow - mainTopNow;
+    availH = measured > 40
+      ? measured - boxPadY - 8   /* 8px slack absorbs sub-pixel rounding */
+      : window.innerHeight
+        - (header ? header.offsetHeight : 0)
+        - (footer ? footer.offsetHeight : 0)
+        - kbH
+        - lblPadY - boxPadY - gapPx;
+  }
+
+  /* four boards sit side by side on wide screens (2x2 below 860px).
+     Each board contributes its 5 tiles, its padding and the gaps between
+     the boards, and the whole row must fit the play column. */
+  const cols = window.innerWidth <= 860 ? 2 : 4;
+  const boardsGap = window.innerWidth <= 860 ? 12 : 18;
+  const byW = (availW - (cols - 1) * boardsGap - cols * boxPadX - cols * (WORD_LEN - 1) * rowGap)
+              / (cols * WORD_LEN);
+  /* stacked 2x2 (narrow screens) needs two board rows of height */
+  let byH;
+  if (cols === 2) {
+    byH = (availH - 10 - 2 * boxPadY - 2 * (MAX_GUESSES - 1) * rowGap) / (2 * MAX_GUESSES);
+  } else {
+    byH = (availH - boxPadY - (MAX_GUESSES - 1) * rowGap) / MAX_GUESSES;
+  }
+  /* A 320×568 phone genuinely cannot fit nine tiles plus a
+     four-row keyboard, so the floor drops for very small viewports —
+     an overflowed board is worse than small squares. */
+  const floor = window.innerHeight < 620 ? 11 : 14;
+  const size = Math.max(floor, Math.min(64, Math.floor(Math.min(byW, byH))));
+  document.documentElement.style.setProperty("--tile", size + "px");
+  document.documentElement.style.setProperty("--gap", gapPx + "px");
+
+  /* after applying, check the board actually fits its row */
+  const mainEl2 = $("main");
+  const boardsEl2 = $(".boards");
+  if (!mainEl2 || !boardsEl2) return true;
+  const mr = mainEl2.getBoundingClientRect();
+  const br = boardsEl2.getBoundingClientRect();
+  return br.height <= mr.height + 1 && br.width <= mr.width + 1;
+}
+
+function buildKeyboard(){
+  const kb = $("#keyboard");
+  kb.innerHTML = "";
+  KB_ROWS.forEach((keys, i) => {
+    const row = document.createElement("div");
+    row.className = "krow";
+    const isBottom = i === KB_ROWS.length - 1;
+    /* ⌫ on the left, ENTER on the right — both sit on the bottom letter row */
+    if (isBottom) {
+      const del = document.createElement("button");
+      del.className = "key wide"; del.textContent = "⌫"; del.title = "Backspace";
+      del.onclick = backspace;
+      row.appendChild(del);
+    }
+    keys.forEach(k => {
+      const b = document.createElement("button");
+      b.className = "key";
+      b.textContent = k;
+      b.dataset.key = k;
+      b.onclick = () => addLetter(k);
+      row.appendChild(b);
+    });
+    if (isBottom) {
+      const ent = document.createElement("button");
+      /* Keep the action label concise so it fits on narrow screens. */
+      ent.className = "key wide"; ent.textContent = "ENTER";
+      ent.onclick = submit;
+      row.appendChild(ent);
+    }
+    kb.appendChild(row);
+  });
+}
+function paintKeyboard(state){
+  $$("#keyboard .key").forEach(b => {
+    const k = b.dataset.key;
+    if (!k) return;
+    b.classList.remove("correct","present","absent");
+    if (state[k]) b.classList.add(state[k]);
+  });
+}
+function setTile(boardIdx, row, col, text){
+  const el = document.querySelector("#board" + boardIdx + ' .row[data-row="' + row + '"] .tile[data-col="' + col + '"]');
+  if (!el) return null;
+  el.textContent = text || "";
+  el.classList.toggle("filled", !!text);
+  return el;
+}
+function markSolved(boardIdx){
+  const el = $("#board" + boardIdx);
+  if (el) el.classList.add("solved");
+}
+function renderCurrent(){
+  const row = S.guesses.length;
+  for (let b = 0; b < BOARD_COUNT; b++){
+    if (S.solved[b]) continue;
+    for (let c = 0; c < WORD_LEN; c++) setTile(b, row, c, S.current[c] || "");
+  }
+}
+function renderGuesses(){
+  S.guesses.forEach((g, r) => {
+    g.tiles.forEach((tile, c) => {
+      for (let b = 0; b < BOARD_COUNT; b++){
+        if (g.scored && !g.scored[b]) continue;
+        const el = setTile(b, r, c, tile);
+        if (el) el.classList.add(g.eval[b][c]);
+      }
+    });
+  });
+  for (let b = 0; b < BOARD_COUNT; b++) if (S.solved[b]) markSolved(b);
+  paintKeyboard(keyboardState());
+}
+function keyboardState(){
+  /* The shared keyboard never highlights matches. A key turns gray only
+     when the letter exists in NONE of the four words — every evaluated
+     tile of that letter was absent. A board that has not yet seen a letter
+     rules it out automatically once solved (its solving guess contains all
+     of its answer letters), and it evaluates every guess typed while it was
+     still open, so this rule needs no answer lookups. */
+  const info = {};
+  S.guesses.forEach(g => {
+    for (let b = 0; b < BOARD_COUNT; b++){
+      if (g.scored && !g.scored[b]) continue;
+      g.tiles.forEach((tile, i) => {
+        const v = g.eval[b][i];
+        const rec = info[tile] || (info[tile] = { alive: false });
+        if (v !== "absent") rec.alive = true;
+      });
+    }
+  });
+  const state = {};
+  for (const tile in info){
+    if (!info[tile].alive) state[tile] = "absent";
+  }
+  return state;
+}
+
+/* ---------- 9. game flow ---------- */
+function dailyResult(){
+  return store("daily:" + todayKey() + ":" + cfg.tier);
+}
+function pickAnswers(){
+  const pool = poolFor(WORD_LEN, cfg.tier);
+  if (!pool.length) return [];
+  const take = (rnd) => {
+    const rest = pool.slice();
+    const out = [];
+    while (out.length < BOARD_COUNT && rest.length){
+      out.push(rest.splice(Math.floor(rnd() * rest.length), 1)[0]);
+    }
+    return out;
+  };
+  if (cfg.mode === "daily"){
+    return take(mulberry32(hashStr(todayKey() + "|" + WORD_LEN + "|" + cfg.tier)));
+  }
+  return take(Math.random);
+}
+function newGame(){
+  const saved = cfg.mode === "daily" ? dailyResult() : null;
+  const answers = (saved && Array.isArray(saved.answers) && saved.answers.length === BOARD_COUNT)
+    ? saved.answers.slice()
+    : pickAnswers();
+  if (!answers.length){ showToast(t("notEnough")); return; }
+  S.answers = answers;
+  S.answerTiles = answers.map(toTiles);
+  S.current = [];
+  S.busy = false;
+  S.guesses = (saved && Array.isArray(saved.guesses)) ? saved.guesses : [];
+  S.solved = [false, false, false, false];
+  S.guesses.forEach(g => {
+    if (!g.scored) return;
+    for (let b = 0; b < BOARD_COUNT; b++){
+      if (g.scored[b] && !S.solved[b] && g.word === S.answers[b]) S.solved[b] = true;
+    }
+  });
+  S.status = !saved ? "playing" : (saved.won ? "won" : "lost");
+  if (S.solved.every(Boolean)) S.status = "won";
+  buildKeyboard();
+  buildBoard();
+  renderCurrent();
+  if (S.guesses.length) renderGuesses();
+  refreshControls();
+  if (S.status !== "playing") showResult(false);
+}
+function showToast(msg){
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._id);
+  showToast._id = setTimeout(() => el.classList.remove("show"), 1600);
+}
+function shakeRow(){
+  $$(".board:not(.solved)").forEach(b => {
+    const row = b.querySelector('.row[data-row="' + S.guesses.length + '"]');
+    if (!row) return;
+    row.classList.remove("shake");
+    void row.offsetWidth;
+    row.classList.add("shake");
+  });
+}
+function addLetter(ch){
+  if (S.status !== "playing" || S.busy) return;
+  ch = norm(ch);
+  if (!isLetter(ch) || S.current.length >= WORD_LEN) return;
+  S.current.push(ch);
+  renderCurrent();
+}
+function backspace(){
+  if (S.status !== "playing" || S.busy || !S.current.length) return;
+  S.current.pop();
+  renderCurrent();
+}
+function evaluate(guessTiles, answerTiles){
+  const res = new Array(guessTiles.length).fill("absent");
+  const remaining = {};
+  answerTiles.forEach((tile, i) => {
+    if (guessTiles[i] === tile) res[i] = "correct";
+    else remaining[tile] = (remaining[tile] || 0) + 1;
+  });
+  guessTiles.forEach((tile, i) => {
+    if (res[i] === "correct") return;
+    if (remaining[tile] > 0){ res[i] = "present"; remaining[tile]--; }
+  });
+  return res;
+}
+async function submit(){
+  if (S.status !== "playing" || S.busy) return;
+  if (S.current.length < WORD_LEN){ shakeRow(); showToast(t("short")); return; }
+  const word = S.current.join("");
+  if (cfg.strict && !dictFor(WORD_LEN).has(word)){ shakeRow(); showToast(t("unknown")); return; }
+
+  S.busy = true;
+  const tiles = S.current.slice();
+  const evals = S.answers.map(a => evaluate(tiles, toTiles(a)));
+  const scored = S.solved.map(s => !s);
+  S.guesses.push({ word, tiles, eval: evals, scored });
+  const rowIdx = S.guesses.length - 1;
+  S.current = [];
+
+  for (let c = 0; c < WORD_LEN; c++){
+    for (let b = 0; b < BOARD_COUNT; b++){
+      if (!scored[b]) continue;
+      const el = setTile(b, rowIdx, c, tiles[c]);
+      if (!el) continue;
+      setTimeout(() => {
+        el.classList.add("flip");
+        setTimeout(() => el.classList.add(evals[b][c]), 180);
+      }, c * 90);
+    }
+    await new Promise(r => setTimeout(r, 90));
+  }
+  await new Promise(r => setTimeout(r, 520));
+  paintKeyboard(keyboardState());
+  S.busy = false;
+
+  const justSolved = [];
+  for (let b = 0; b < BOARD_COUNT; b++){
+    if (!S.solved[b] && word === S.answers[b]){ S.solved[b] = true; markSolved(b); justSolved.push(b); }
+  }
+  const allWon = S.solved.every(Boolean);
+  /* celebrate: boards solved by this guess bounce their winning row;
+     when the whole puzzle is solved, boards closed earlier bounce theirs too */
+  const bounceTargets = allWon
+    ? [0,1,2,3].map(b => ({ b, row: S.guesses.findIndex(g => g.word === S.answers[b]) }))
+    : justSolved.map(b => ({ b, row: rowIdx }));
+  for (const { b, row } of bounceTargets){
+    if (row < 0) continue;
+    const bb = $("#board" + b);
+    const r = bb && bb.querySelector('.row[data-row="' + row + '"]');
+    if (r) r.classList.add("bounce");
+  }
+  if (allWon){
+    S.status = "won";
+  } else if (S.guesses.length >= MAX_GUESSES){
+    S.status = "lost";
+  }
+  if (S.status !== "playing"){
+    recordResult(allWon);
+    setTimeout(() => showResult(true), allWon ? 700 : 450);
+  }
+  if (cfg.mode === "daily"){
+    store("daily:" + todayKey() + ":" + cfg.tier,
+      { answers: S.answers, guesses: S.guesses, won: S.status === "won" });
+  }
+}
+
+/* ---------- 10. stats ---------- */
+const statKey = () => cfg.tier;
+function getStats(){
+  const all = store("stats") || {};
+  if (!all[statKey()]) all[statKey()] = {played:0, wins:0, streak:0, max:0, dist:[0,0,0,0,0,0,0,0,0]};
+  return all;
+}
+function recordResult(won){
+  const all = getStats();
+  const s = all[statKey()];
+  s.played++;
+  if (won){
+    s.wins++; s.streak++; s.max = Math.max(s.max, s.streak);
+    s.dist[S.guesses.length - 1] = (s.dist[S.guesses.length - 1] || 0) + 1;
+  } else s.streak = 0;
+  store("stats", all);
+}
+function renderStats(){
+  const s = getStats()[statKey()];
+  $("#stPlayed").textContent = s.played;
+  $("#stWin").textContent = s.played ? Math.round(100 * s.wins / s.played) + "%" : "0%";
+  $("#stStreak").textContent = s.streak;
+  $("#stMax").textContent = s.max;
+  const max = Math.max(1, ...s.dist);
+  $("#dist").innerHTML = s.dist.map((n, i) =>
+    `<div class="bar"><span>${i+1}</span><u><b class="${n === max && n > 0 ? "hi" : ""}" style="width:${Math.max(7, 100*n/max)}%">${n}</b></u></div>`
+  ).join("");
+}
+
+/* ---------- 11. result modal + sharing ---------- */
+function showResult(withModal){
+  $("#resTitle").textContent = S.status === "won" ? t("won") : t("lost");
+  $("#resSub").textContent =
+    (cfg.mode === "daily" ? t("daily") + " · #" + puzzleNo() : t("practice")) + " · " + TIER_LABEL()[cfg.tier];
+  $("#resWords").innerHTML = S.answers.map((w, b) => {
+    const ok = !!S.solved[b];
+    return `<div class="rword ${ok ? "ok" : "no"}"><i>${ok ? "✓" : "✗"}</i>` +
+      `<a href="https://en.wiktionary.org/wiki/${encodeURIComponent(w)}" target="_blank" rel="noopener">${w}</a></div>`;
+  }).join("");
+  $("#btnAgain").textContent = cfg.mode === "daily" ? t("practice") : t("playAgain");
+  if (withModal) openModal("#scrimResult");
+}
+function shareText(){
+  const block = (b) => S.guesses
+    .filter(g => !g.scored || g.scored[b])
+    .map(g => g.eval[b].map(v => v === "correct" ? "🟥" : v === "present" ? "🟧" : "⬛").join(""))
+    .join("\n");
+  const grid = [0,1,2,3].map(block).join("\n\n");
+  const head = `${t("shareTitle")} · ${TIER_LABEL()[cfg.tier]}` +
+    (cfg.mode === "daily" ? ` · #${puzzleNo()}` : "");
+  return head + "\n" + grid + "\n" + location.href;
+}
+async function share(){
+  const txt = shareText();
+  try{
+    if (navigator.share && /Mobi|Android|iPhone/i.test(navigator.userAgent)){
+      await navigator.share({ text: txt });
+      return;
+    }
+    await navigator.clipboard.writeText(txt);
+    showToast(t("copied"));
+  }catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); showToast(t("copied")); }catch(_){ showToast(txt); }
+    ta.remove();
+  }
+}
+
+/* ---------- 12. modals ---------- */
+function openModal(sel){ $(sel).classList.add("open"); }
+function closeModals(){
+  /* a half-typed note must not be lost when the sheet is dismissed */
+  if ($("#scrimStory") && $("#scrimStory").classList.contains("open")) saveStory();
+  $$(".scrim").forEach(s => s.classList.remove("open"));
+}
+$$(".scrim").forEach(s => {
+  s.addEventListener("click", (e) => { if (e.target === s || e.target.hasAttribute("data-close")) closeModals(); });
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModals(); });
+
+/* ---------- 13a. notes / story sheet ---------- */
+/* Everything lives in localStorage under fourwordgame:story, so a visitor's own
+   text never leaves the device. The same text is mirrored, read-only, into
+   the help panel — the notes double as the public "about" copy. */
+const storyEls = () => ({ head: $("#storyHeading"), body: $("#storyBody"), box: $("#storyShow") });
+
+function loadStory(){
+  const s = store("story") || {};
+  const { head, body } = storyEls();
+  if (head) head.value = s.heading || "";
+  if (body) body.value = s.body || "";
+  renderStoryMeta();
+  renderStoryShow();
+}
+
+function saveStory(){
+  const { head, body } = storyEls();
+  if (!head || !body) return;
+  store("story", { heading: head.value, body: body.value, updated: Date.now() });
+  renderStoryMeta();
+  renderStoryShow();
+  const badge = $("#storySaved");
+  if (badge){
+    badge.textContent = t("storySaved");
+    badge.classList.add("on");
+    clearTimeout(saveStory._t);
+    saveStory._t = setTimeout(() => badge.classList.remove("on"), 1600);
+  }
+}
+
+function renderStoryMeta(){
+  const { head, body } = storyEls();
+  const count = $("#storyCount");
+  if (!body || !count) return;
+  const text = body.value.trim();
+  const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+  count.textContent = words + " " + t("storyWords") + " · " + text.length + " " + t("storyChars");
+  if (head) head.placeholder = t("storyHeadingPh");
+  if (body) body.placeholder = t("storyBodyPh");
+}
+
+/* mirrored, read-only copy shown at the bottom of the help panel */
+function renderStoryShow(){
+  const { box } = storyEls();
+  if (!box) return;
+  const s = store("story") || {};
+  const heading = (s.heading || "").trim();
+  const body = (s.body || "").trim();
+  box.innerHTML = "";
+  if (!heading && !body){ box.hidden = true; return; }
+  box.hidden = false;
+  const h = document.createElement("h3");
+  h.textContent = heading || t("storyTitle");
+  box.appendChild(h);
+  if (body){
+    const p = document.createElement("p");
+    p.textContent = body;
+    box.appendChild(p);
+  }
+}
+
+function clearStory(){
+  const { head, body } = storyEls();
+  if (head) head.value = "";
+  if (body) body.value = "";
+  saveStory();
+  renderStoryMeta();
+  if (body) body.focus();
+}
+
+/* ---------- 13b. about this version ---------- */
+/* This static introduction is written by the author and shown to every visitor. */
+function renderAboutStatic(){
+  const box = $("#aboutStatic");
+  const section = $("#aboutMe");
+  if (!box || !section) return;
+  section.hidden = !box.textContent.trim();
+}
+
+/* ---------- 13. interface text / theme ---------- */
+function applyLang(){
+  document.documentElement.lang = "en";
+  $$("[data-i18n]").forEach(el => { const k = el.dataset.i18n; if (I18N[LANG][k]) el.textContent = I18N[LANG][k]; });
+  $$("#setTheme option[data-i18n]").forEach(o => { if (I18N[LANG][o.dataset.i18n]) o.textContent = I18N[LANG][o.dataset.i18n]; });
+  buildControls();
+  buildKeyboard();
+  paintKeyboard(keyboardState());
+  refreshControls();
+  const notesBtn = $("#btnStory");
+  if (notesBtn){ notesBtn.title = t("storyTitle"); notesBtn.setAttribute("aria-label", t("storyTitle")); }
+  renderStoryMeta();
+  renderStoryShow();
+  renderAboutStatic();
+}
+function applyTheme(){
+  document.documentElement.dataset.theme = cfg.theme;
+  $("#setTheme").value = cfg.theme;
+}
+
+/* ---------- 14. corpus credits ---------- */
+function renderCorpusInfo(){
+  const total = LENGTHS.reduce((n, L) => n + TIERS.reduce((m, tr) => m + (POOLS[L][tr] || []).length, 0), 0);
+  const byH = LENGTHS.map(L => `${L} letters: ${TIERS.reduce((n, tr) => n + (POOLS[L][tr] || []).length, 0).toLocaleString("en-US")}`).join(" · ");
+  const cleanup = META.cleanup || {};
+  $("#corpusInfo").innerHTML =
+    `<b>${total.toLocaleString("en-US")} possible answer words</b><br>` +
+    `The built-in strict-guess dictionary accepts ${META.dictionary_words.toLocaleString("en-US")} words.<br>` +
+    `${byH}<br>` +
+    `Four five-letter words per round, one shared keyboard, nine guesses.<br>` +
+    `The pool uses English wordfreq Zipf frequency ≥ 1.0, then frequency-ranked quartiles within each length.<br>` +
+    `Cleanup removed ${cleanup.removed_below_frequency_cutoff.toLocaleString("en-US")} below-cutoff entries, ${cleanup.removed_company_brand_terms.toLocaleString("en-US")} company/brand names, and ${cleanup.removed_dated_archaic_terms.toLocaleString("en-US")} dated or archaic forms from the original pool. Common English homographs are retained where appropriate.<br>` +
+    `Non-standard entries (proper nouns, places, brands, abbreviations, misspellings) were reclassified into the Impossible tier; ${cleanup.moved_nonstandard_to_impossible.toLocaleString("en-US")} words moved. No words were deleted — the strict-guess dictionary still accepts the full list.<br>` +
+    `Word list: <a href="https://github.com/BartMassey/wordlists/blob/main/README-scowl-80.txt" target="_blank" rel="noopener">SCOWL size 80, US English</a>. Frequency screening/ranking: <a href="https://github.com/rspeer/wordfreq/blob/master/README.md" target="_blank" rel="noopener">wordfreq</a> (Robyn Speer; data CC BY-SA 4.0). Company-name cross-checks: <a href="https://github.com/datasets/s-and-p-500-companies/blob/master/data/constituents.csv" target="_blank" rel="noopener">S&amp;P 500 roster</a> and <a href="https://github.com/cmusam/fortune500" target="_blank" rel="noopener">Fortune 500 archive</a>. Outdated/archaic labels: <a href="https://en.wiktionary.org/wiki/Category:English_archaic_terms" target="_blank" rel="noopener">Wiktionary</a>.<br>` +
+    `The name and dated-word filters are targeted and not exhaustive; common current English words shared with companies remain valid.<br>` +
+    `Built ${META.generated}`;
+}
+
+/* ---------- 15. wiring ---------- */
+function wire(){
+  $("#btnHelp").onclick = () => { renderCorpusInfo(); renderStoryShow(); renderAboutStatic(); openModal("#scrimHelp"); };
+  $("#btnStory").onclick = () => {
+    loadStory();
+    openModal("#scrimStory");
+    setTimeout(() => $("#storyHeading").focus(), 60);
+  };
+  /* autosave: debounce while typing, flush on blur / close */
+  let storyTimer = null;
+  ["#storyHeading", "#storyBody"].forEach(sel => {
+    const el = $(sel);
+    el.addEventListener("input", () => {
+      renderStoryMeta();
+      clearTimeout(storyTimer);
+      storyTimer = setTimeout(saveStory, 450);
+    });
+    el.addEventListener("blur", () => { clearTimeout(storyTimer); saveStory(); });
+  });
+  $("#btnStoryCopy").onclick = async () => {
+    const { head, body } = storyEls();
+    const text = [head.value.trim(), body.value.trim()].filter(Boolean).join("\n\n");
+    if (!text) return;
+    try{
+      await navigator.clipboard.writeText(text);
+      showToast(t("copied"));
+    }catch(e){
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); showToast(t("copied")); }catch(_){}
+      ta.remove();
+    }
+  };
+  /* two-step clear — no browser confirm() dialog */
+  let clearArmedUntil = 0;
+  $("#btnStoryClear").onclick = () => {
+    const btn = $("#btnStoryClear");
+    if (Date.now() > clearArmedUntil){
+      clearArmedUntil = Date.now() + 2600;
+      btn.textContent = t("storyClearSure");
+      setTimeout(() => { btn.textContent = t("storyClear"); clearArmedUntil = 0; }, 2600);
+      return;
+    }
+    clearArmedUntil = 0;
+    btn.textContent = t("storyClear");
+    clearStory();
+    showToast(t("storySaved"));
+  };
+  $("#btnStats").onclick = () => { renderStats(); openModal("#scrimStats"); };
+  $("#btnSettings").onclick = () => { renderCorpusInfo(); openModal("#scrimSettings"); };
+  $("#btnNewGame").onclick = () => { closeModals(); if (cfg.mode === "daily" && dailyResult()) { cfg.mode = "practice"; saveCfg(); refreshControls(); } newGame(); };
+  $("#btnAgain").onclick = () => { closeModals(); cfg.mode = "practice"; saveCfg(); refreshControls(); newGame(); };
+  $("#btnShare").onclick = share;
+  $("#setTheme").onchange = (e) => { cfg.theme = e.target.value; saveCfg(); applyTheme(); };
+  $("#setStrict").checked = !!cfg.strict;
+  $("#setStrict").onchange = (e) => { cfg.strict = e.target.checked; saveCfg(); };
+
+  window.addEventListener("resize", () => setTimeout(() => { sizeBoard(); sizeKeys(); }, 60));
+  window.addEventListener("orientationchange", () => setTimeout(() => { sizeBoard(); sizeKeys(); }, 250));
+
+  document.addEventListener("keydown", (e) => {
+    if ($$(".scrim.open").length) return;
+    if (e.key === "Enter"){ e.preventDefault(); submit(); return; }
+    if (e.key === "Backspace"){ e.preventDefault(); backspace(); return; }
+    if (e.key.length === 1 && /^[a-z]$/i.test(e.key)){ e.preventDefault(); addLetter(e.key); }
+  });
+}
+
+/* ---------- 16. boot ---------- */
+function boot(){
+  LANG = "en";
+  applyTheme();
+  applyLang();
+  renderCorpusInfo();
+  wire();
+  loadStory();
+  newGame();
+}
+boot();
+
+/* Debug hook — useful for tests, harmless in production. */
+window.FOURWORDGAME = { S, cfg, POOLS, META, addLetter, backspace, submit, newGame, toTiles, evaluate,
+                    loadStory, saveStory, clearStory, renderAboutStatic, pickAnswers };
+
+</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a608dade397d96c1',t:'MTc5NTY5NTcwNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a608dade397d96c1',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
