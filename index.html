@@ -776,6 +776,165 @@ button{touch-action:manipulation}
 @media (max-width:420px){
   .boards .board{padding:4px}
 }
+
+/* ── scroll-first four-panel layout ────────────────────────────────
+   Keep the selectors in a horizontal rail and make each word grid a
+   snap point in a horizontal strip. Tile sizing is driven primarily by
+   the available board height; the JS also caps it so one whole panel fits
+   across the viewport. */
+.game-layout{
+  flex:1 1 0;
+  min-height:0;
+  min-width:0;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+  gap:7px;
+  width:100%;
+  padding:8px 16px 12px;
+}
+.controls{
+  flex:0 0 auto;
+  width:min(100%, 1100px);
+  max-width:100%;
+  min-width:0;
+  display:flex;
+  flex-direction:row;
+  flex-wrap:nowrap;
+  align-items:center;
+  justify-content:flex-start;
+  gap:10px;
+  padding:6px 10px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+  scroll-behavior:smooth;
+}
+.seg{
+  flex:0 0 auto;
+  width:max-content;
+  max-width:none;
+  flex-wrap:nowrap;
+  border-bottom:0;
+  padding-bottom:0;
+}
+.seg button{flex:0 0 auto}
+.hintline{
+  flex:0 0 auto;
+  min-height:0;
+  max-width:none;
+  white-space:nowrap;
+  text-align:left;
+}
+main{
+  flex:1 1 0;
+  min-width:0;
+  min-height:0;
+  width:100%;
+  max-width:1320px;
+  height:auto;
+  padding:0;
+  overflow:hidden;
+  align-items:stretch;
+  justify-content:flex-start;
+}
+.boards{
+  flex:1 1 auto;
+  display:flex;
+  flex-flow:row nowrap;
+  align-items:center;
+  justify-content:flex-start;
+  align-content:normal;
+  gap:0 clamp(12px, 2vw, 24px);
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  padding:12px;
+  overflow-x:auto;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+  scroll-snap-type:x mandatory;
+  scroll-padding-inline:12px;
+}
+.boards .board{
+  flex:0 0 auto;
+  width:max-content;
+  margin-inline:auto;
+  scroll-snap-align:start;
+  scroll-snap-stop:always;
+}
+.boards::-webkit-scrollbar,.controls::-webkit-scrollbar{height:5px}
+.boards::-webkit-scrollbar-track,.controls::-webkit-scrollbar-track{background:transparent}
+.boards::-webkit-scrollbar-thumb,.controls::-webkit-scrollbar-thumb{background:var(--line-strong); border-radius:999px}
+.keyboard{
+  flex:0 0 auto;
+  width:min(100%, 660px);
+  max-width:660px;
+  padding:8px;
+  gap:4px;
+  margin:0 auto;
+}
+:root{--kh:clamp(30px, 3.2vw, 36px)}
+.key{font-size:clamp(14px, 1.6vw, 17px)}
+.key.wide{font-size:9px; letter-spacing:.08em}
+.controls:focus-visible,.boards:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+@media (max-width:860px){
+  .game-layout{gap:6px; padding:7px 10px max(7px,env(safe-area-inset-bottom))}
+  .controls{width:100%; padding:6px 8px; gap:8px}
+  main{width:100%; max-width:none}
+  .boards{padding:12px 10px; gap:0 clamp(10px, 3vw, 18px)}
+  .keyboard{width:min(100%, 620px); max-width:620px; padding:7px; gap:4px}
+  :root{--gap:3px; --kh:clamp(25px, 4vw, 34px)}
+  .krow{gap:4px}
+  .key{font-size:clamp(13px, 3.2vw, 16px)}
+  .key.wide{font-size:9px; letter-spacing:.06em}
+}
+
+@media (max-height:700px){
+  header{padding:9px 16px}
+  .game-layout{gap:5px; padding:5px 12px 8px}
+  .controls{padding:5px 8px}
+  .keyboard{padding:6px; gap:3px}
+  :root{--kh:clamp(25px, 3.4vw, 32px)}
+}
+
+/* In a short landscape viewport, let the board strip and smaller keyboard
+   share a row so the nine guesses retain as much height as possible. */
+@media (max-height:560px) and (orientation:landscape){
+  .game-layout{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(210px, min(42vw, 440px));
+    grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"controls controls" "board keyboard";
+    align-items:stretch;
+    justify-items:stretch;
+    gap:5px 12px;
+    padding:4px 10px 7px;
+  }
+  .controls{grid-area:controls; justify-self:center; width:min(100%, 1100px); max-width:100%}
+  main{grid-area:board; width:100%; max-width:none; height:100%}
+  .keyboard{grid-area:keyboard; width:100%; max-width:440px; justify-self:center}
+  :root{--kh:clamp(22px, 5vh, 30px)}
+  .krow{gap:3px}
+  .key{font-size:clamp(12px, 2.4vh, 15px)}
+}
+
+@media (max-height:620px) and (max-width:860px) and (orientation:portrait){
+  .game-layout{gap:4px; padding:4px 8px max(4px,env(safe-area-inset-bottom))}
+  .controls{padding:4px 6px; gap:5px}
+  .hintline{display:none}
+  .keyboard{padding:5px; gap:3px}
+  :root{--kh:clamp(22px, 4vh, 28px)}
+  .krow{gap:3px}
+}
 </style>
 
 </head>
@@ -797,7 +956,7 @@ button{touch-action:manipulation}
 
 <div class="game-layout">
 
-  <aside class="controls">
+  <aside class="controls" tabindex="0" aria-label="Difficulty and game mode adjusters; scroll horizontally to see all options">
     <div class="seg tiers" id="segTier" role="group" aria-label="Difficulty"></div>
     <div class="seg modes" id="segMode" role="group" aria-label="Game mode"></div>
     <div class="hintline" id="hintline"></div>
@@ -806,7 +965,7 @@ button{touch-action:manipulation}
   <div class="game-center">
 
     <main>
-      <div class="boards" id="boards" role="group" aria-label="Four word grids"></div>
+      <div class="boards" id="boards" role="group" aria-label="Four word grids; scroll horizontally to view each grid" tabindex="0"></div>
     </main>
 
     <div class="keyboard" id="keyboard" role="group" aria-label="On-screen keyboard"></div>
@@ -1121,12 +1280,9 @@ function buildBoard(){
   sizeKeys();
 }
 
-/* Size every letter key to one fixed cell. The keyboard's width comes from
-   CSS (never from its content), so the widest row (10 keys) fills the board
-   and narrower rows centre themselves with equal side margins. The ⌫ / ENTER
-   action keys sit on the bottom row and are slightly larger via the .wide
-   rule — the bottom row stays narrower than the 10-key row, so it
-   centres itself too. */
+/* Size every letter key to one fixed cell. CSS gives the keyboard a modest
+   maximum width, then this function scales the cells to that panel. The
+   shorter rows and the ⌫ / ENTER bottom row stay centered automatically. */
 function sizeKeys(){
   const kb = $("#keyboard");
   if (!kb) return;
@@ -1140,9 +1296,9 @@ function sizeKeys(){
   if (!rowGap) rowGap = window.innerWidth <= 860 ? 4 : 5;
   const avail = Math.max(0, kb.clientWidth - pad);
   const w = Math.floor((avail - 9 * rowGap) / 10);
-  /* no floor that would break the row: when the keyboard is too narrow for the
-     gap + a usable cell, let the cell shrink instead of overflowing the panel */
-  const kw = Math.max(12, Math.min(64, w));
+  /* Leave a little breathing room around each row and cap desktop cells
+     below their former 64px maximum without crowding phone keyboards. */
+  const kw = Math.max(12, Math.min(56, Math.floor(w * 0.93)));
   document.documentElement.style.setProperty("--kw", kw + "px");
   fitActionLabels();
 }
@@ -1168,136 +1324,57 @@ function fitActionLabels(){
   });
 }
 
-/* Fit the board to the space actually available.
-   IMPORTANT: never measure `main` here. Its height is derived from the board,
-   so measuring it is circular — once the board overflows, main reports the
-   overflow and the board can never shrink again. Measure from the outer
-   containers instead (window, header, footer, keyboard panel), which are all
-   independent of the tile size. */
+/* Size one panel against the scroll viewport. Because the four boards now
+   move horizontally, width only needs to fit a single five-letter grid; the
+   nine-row height remains the main limiter for the largest useful tiles. */
 function sizeBoard(){
-  /* Two passes: the first measurement happens before flexbox has settled
-     (main is a flex item whose height depends on the board), so measure,
-     apply, then measure again once the layout reflects the new tile size. */
+  /* Re-measure after applying the first size in case the browser has not yet
+     completed flex/grid layout for this viewport. */
   for (let pass = 0; pass < 3; pass++) {
-    const settled = measureAndApplyTile();
-    if (settled) break;
+    if (measureAndApplyTile()) break;
   }
 }
 
-/* returns true when the measured result is stable / good enough */
 function measureAndApplyTile(){
-  /* Gutters are deliberately tight so the squares can grow. Kept in sync with
-     the --gap token (3px on narrow screens, 4px above 860px). */
-  const gapPx  = window.innerWidth <= 860 ? 3 : 4;
-  const kb     = $("#keyboard");
-  const header = $("header");
-  const footer = $("footer");
-  const boardEl = $(".board");
-  const bcs = boardEl ? getComputedStyle(boardEl) : null;
-  const layout = $(".game-layout");
-  const lcs = layout ? getComputedStyle(layout) : null;
+  const scroller = $("#boards");
+  const board = $(".boards .board");
+  if (!scroller || !board) return true;
 
-  const boxPadX = bcs ? parseFloat(bcs.paddingLeft) * 2 + parseFloat(bcs.borderLeftWidth) * 2 : 26;
-  const boxPadY = bcs ? parseFloat(bcs.paddingTop) * 2 + parseFloat(bcs.borderTopWidth) * 2 : 26;
-  /* the row gap is the same token we budget for — never read it back from the
-     computed style, or the inline --gap set below feeds a stale value in */
-  const rowGap = gapPx;
-  const lblPadY = (lcs ? parseFloat(lcs.paddingTop) + parseFloat(lcs.paddingBottom) : 12)
-                + (lcs ? parseFloat(lcs.rowGap) || 0 : 0);
-  const lblPadX = (lcs ? parseFloat(lcs.paddingLeft) + parseFloat(lcs.paddingRight) : 32)
-                + (lcs ? parseFloat(lcs.columnGap) || 0 : 0);
+  /* Keep these in sync with the responsive CSS tokens. */
+  const gapPx = window.innerWidth <= 860 ? 3 : 4;
+  const scrollerStyle = getComputedStyle(scroller);
+  const boardStyle = getComputedStyle(board);
+  const scrollPadX = (parseFloat(scrollerStyle.paddingLeft) || 0)
+                   + (parseFloat(scrollerStyle.paddingRight) || 0);
+  const scrollPadY = (parseFloat(scrollerStyle.paddingTop) || 0)
+                   + (parseFloat(scrollerStyle.paddingBottom) || 0);
+  const boardExtraX = (parseFloat(boardStyle.paddingLeft) || 0)
+                    + (parseFloat(boardStyle.paddingRight) || 0)
+                    + (parseFloat(boardStyle.borderLeftWidth) || 0)
+                    + (parseFloat(boardStyle.borderRightWidth) || 0);
+  const boardExtraY = (parseFloat(boardStyle.paddingTop) || 0)
+                    + (parseFloat(boardStyle.paddingBottom) || 0)
+                    + (parseFloat(boardStyle.borderTopWidth) || 0)
+                    + (parseFloat(boardStyle.borderBottomWidth) || 0);
 
-  /* horizontal budget: the play column's width, minus panel padding.
-     The board is capped by the keyboard's width too — above 860px the
-     keyboard panel is narrower than the column, and on phones the outer
-     padding eats into it. Ignoring that credits the board ~30px per tile
-     and the board then overflows its row. */
-  const mainBox = $("main");
-  const availW  = mainBox ? mainBox.clientWidth - 4 : (layout ? layout.clientWidth : window.innerWidth) - 4;
+  /* clientWidth/Height describe the visible scrollport, not the full four-
+     panel strip. Reserve space for its padding and one board's own gutters. */
+  const availW = Math.max(0, scroller.clientWidth - scrollPadX);
+  const availH = Math.max(0, scroller.clientHeight - scrollPadY);
+  const byW = (availW - boardExtraX - (WORD_LEN - 1) * gapPx) / WORD_LEN;
+  const byH = (availH - boardExtraY - (MAX_GUESSES - 1) * gapPx) / MAX_GUESSES;
 
-  /* Is the keyboard on its own row below the board, or beside it?
-     Test it HORIZONTALLY: side by side means the keyboard starts to the
-     right of the board's column. (A vertical test needs a threshold in
-     pixels of chrome, and that threshold silently broke landscape once the
-     controls row was compacted to 32px.) */
-  const mainEl0 = $("main");
-  const kbRect0 = kb ? kb.getBoundingClientRect() : null;
-  const mainRect0 = mainEl0 ? mainEl0.getBoundingClientRect() : null;
-  const stacked = !kb || !kbRect0 || !mainRect0
-    ? true
-    : kbRect0.left < mainRect0.right - 2;
-  let availH;
-  if (!stacked) {
-    /* Side by side (landscape / wide desktop): the board sits in a grid row
-       of minmax(0,1fr), so main's height is DEFINITE here — it cannot grow
-       to fit an oversized board, which is what made measuring main circular
-       on phones. Still clamp with the arithmetic budget as a belt-and-braces
-       guard, and ignore main if it somehow collapsed. */
-    const arithmetic = window.innerHeight
-           - (header ? header.offsetHeight : 0)
-           - (footer ? footer.offsetHeight : 0)
-           - lblPadY - boxPadY;
-    const mh = mainEl0 ? mainEl0.clientHeight : 0;
-    availH = mh > 40 ? Math.min(mh - boxPadY - 8, arithmetic) : arithmetic;
-  } else {
-    /* stacked: the board gets what the keyboard leaves behind.
-       The keyboard's height must be read AFTER it has been laid out —
-       at first paint it can report 0, which would let the board size
-       itself to the whole screen. Re-measure once if it looks unset. */
-    let kbH = kb ? Math.max(kb.offsetHeight, kb.scrollHeight) : 0;
-    if (kbH < 60) {
-      /* force a layout pass and read again */
-      void (kb && kb.getBoundingClientRect().height);
-      kbH = kb ? Math.max(kb.offsetHeight, kb.scrollHeight) : 0;
-    }
-    /* Derive the room for the board from live geometry where possible:
-       main's top down to the keyboard's top is exactly the space the board
-       may occupy. Fall back to arithmetic if those boxes are not laid out. */
-    const mainEl = $("main");
-    const kbTopNow = kb ? kb.getBoundingClientRect().top : 0;
-    const mainTopNow = mainEl ? mainEl.getBoundingClientRect().top : 0;
-    const measured = kbTopNow - mainTopNow;
-    availH = measured > 40
-      ? measured - boxPadY - 8   /* 8px slack absorbs sub-pixel rounding */
-      : window.innerHeight
-        - (header ? header.offsetHeight : 0)
-        - (footer ? footer.offsetHeight : 0)
-        - kbH
-        - lblPadY - boxPadY - gapPx;
-  }
-
-  /* four boards sit side by side on wide screens (2x2 below 860px).
-     Each board contributes its 5 tiles, its padding and the gaps between
-     the boards, and the whole row must fit the play column. */
-  const cols = window.innerWidth <= 860 ? 2 : 4;
-  const boardsGap = window.innerWidth <= 860 ? 12 : 18;
-  const byW = (availW - (cols - 1) * boardsGap - cols * boxPadX - cols * (WORD_LEN - 1) * rowGap)
-              / (cols * WORD_LEN);
-  /* stacked 2x2 (narrow screens) needs two board rows of height */
-  let byH;
-  if (cols === 2) {
-    byH = (availH - 10 - 2 * boxPadY - 2 * (MAX_GUESSES - 1) * rowGap) / (2 * MAX_GUESSES);
-  } else {
-    byH = (availH - boxPadY - (MAX_GUESSES - 1) * rowGap) / MAX_GUESSES;
-  }
-  /* A 320×568 phone genuinely cannot fit nine tiles plus a
-     four-row keyboard, so the floor drops for very small viewports —
-     an overflowed board is worse than small squares. */
+  /* Preserve a small minimum on very short phones and cap unusually tall
+     displays; width and height budgets otherwise determine the tile size. */
   const floor = window.innerHeight < 620 ? 11 : 14;
-  /* Let tablets use their full available board area; the previous 64px
-     ceiling kept iPad tiles unnecessarily small even when the layout had room.
-     The measured width/height budgets above remain the real fit constraints. */
   const size = Math.max(floor, Math.min(120, Math.floor(Math.min(byW, byH))));
   document.documentElement.style.setProperty("--tile", size + "px");
   document.documentElement.style.setProperty("--gap", gapPx + "px");
 
-  /* after applying, check the board actually fits its row */
-  const mainEl2 = $("main");
-  const boardsEl2 = $(".boards");
-  if (!mainEl2 || !boardsEl2) return true;
-  const mr = mainEl2.getBoundingClientRect();
-  const br = boardsEl2.getBoundingClientRect();
-  return br.height <= mr.height + 1 && br.width <= mr.width + 1;
+  const innerW = Math.max(0, scroller.clientWidth - scrollPadX);
+  const innerH = Math.max(0, scroller.clientHeight - scrollPadY);
+  const rect = board.getBoundingClientRect();
+  return rect.width <= innerW + 1 && rect.height <= innerH + 1;
 }
 
 function buildKeyboard(){
@@ -1828,5 +1905,5 @@ window.FOURWORDGAME = { S, cfg, POOLS, META, addLetter, backspace, submit, newGa
                     loadStory, saveStory, clearStory, renderAboutStatic, pickAnswers };
 
 </script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a608dade397d96c1',t:'MTc5NTY5NTcwNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a608dade397d96c1',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a608dade397d96c1',t:'MTc5NTY5NTcwNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a608dade397d96c1',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a609882f99be96d4',t:'MTc5NTcwMjgwNg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a609882f99be96d4',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
